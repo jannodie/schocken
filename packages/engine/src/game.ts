@@ -82,6 +82,20 @@ export function playerToAct(game: Game): PlayerId | null {
   return game.loser === null ? currentPlayer(game.half.round) : null;
 }
 
+/** Was nach einer verlorenen Halbzeit kommt; null heißt: Das Spiel ist aus. */
+export function nextStage(
+  stage: Stage,
+  players: readonly PlayerId[],
+  firstLoser: PlayerId,
+  loser: PlayerId,
+): { stage: Stage; players: readonly PlayerId[] } | null {
+  if (stage === 'half-1') return { stage: 'half-2', players };
+  if (stage === 'half-2' && firstLoser !== loser) {
+    return { stage: 'final', players: players.filter((id) => id === firstLoser || id === loser) };
+  }
+  return null;
+}
+
 /** Führt nach dem Ende eines Abschnitts in den nächsten über. */
 export function advanceStage(game: Game): Game {
   const loser = game.half.loser;
@@ -89,21 +103,16 @@ export function advanceStage(game: Game): Game {
   if (game.loser !== null) throw new RuleError('Das Spiel ist bereits beendet.');
   const finished = [...game.finished, game.half];
 
-  if (game.stage === 'half-1') {
-    return {
-      ...game,
-      finished,
-      stage: 'half-2',
-      half: startHalf(game.players, loser, game.config),
-      halfChipHolder: game.config.halfChip ? loser : null,
-    };
-  }
-  const firstLoser = finished[0]?.loser;
-  if (game.stage === 'half-2' && firstLoser !== loser) {
-    const finalists = game.players.filter((id) => id === firstLoser || id === loser);
-    return { ...game, finished, stage: 'final', half: startHalf(finalists, loser, game.config) };
-  }
-  return { ...game, finished, loser };
+  const firstLoser = finished[0]!.loser!;
+  const next = nextStage(game.stage, game.players, firstLoser, loser);
+  if (next === null) return { ...game, finished, loser };
+  return {
+    ...game,
+    finished,
+    stage: next.stage,
+    half: startHalf(next.players, loser, game.config),
+    halfChipHolder: game.config.halfChip ? firstLoser : null,
+  };
 }
 
 /**

@@ -1,17 +1,11 @@
 import { chooseAction } from '@schocken/ai';
 import { MIN_PLAYERS, PRESETS, playerToAct, RuleError, type Action, type DieIndex, type Rng } from '@schocken/engine';
 import { act, closeRecap, openSession, type Session } from '@schocken/session';
+import { savePub, startPub } from './pub.ts';
+import { RequestError, text, uuid, type Call, type Lobby } from './request.ts';
 import { publicSession } from './view.ts';
 
-export { publicSession };
-
-/** Ruft eine der `srv_`-Funktionen der Datenbank auf. */
-export type Call = (fn: string, args: Record<string, unknown>) => Promise<unknown>;
-
-/** Fehler, dessen Text der Spieler sehen darf. */
-export class RequestError extends Error {
-  override name = 'RequestError';
-}
+export { publicSession, RequestError, type Call };
 
 /** Ohne Lebenszeichen spielt der Server nach dieser Zeit weiter. */
 export const AWAY_SECONDS = 30;
@@ -22,15 +16,6 @@ export const AUTO_SECONDS = 4;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 
-const text = (value: unknown, max: number, what: string): string => {
-  const clean = typeof value === 'string' ? value.trim() : '';
-  if (!clean || clean.length > max) throw new RequestError(`${what} braucht 1 bis ${max} Zeichen.`);
-  return clean;
-};
-const uuid = (value: unknown): string => {
-  if (typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) return value;
-  throw new RequestError('Ungültige Anfrage.');
-};
 const presetOf = (value: unknown): keyof typeof PRESETS => {
   if (typeof value === 'string' && Object.hasOwn(PRESETS, value)) return value as keyof typeof PRESETS;
   throw new RequestError('Unbekanntes Regelwerk.');
@@ -92,17 +77,27 @@ export async function handle(body: unknown, user: string, call: Call, rng: Rng):
       return {};
     }
     case 'start-game': return startGame(uuid(request.room), user, call, rng);
+    case 'start-pub': {
+      const room = uuid(request.room);
+      return startPub(room, request.seats, request.starter, await lobbyOf(room, user, call), call);
+    }
+    case 'pub-round': return savePub(request.game, request.version, request.change ?? {}, user, call);
+    case 'pub-cancel': return savePub(request.game, request.version, null, user, call);
     case 'act': return playerMove(uuid(request.game), request.version, parseAction(request.action), user, call, rng);
     case 'nudge': return automaticMove(uuid(request.game), user, call, rng);
     default: throw new RequestError('Unbekannte Anfrage.');
   }
 }
 
-async function startGame(room: string, user: string, call: Call, rng: Rng) {
-  const lobby = (await call('srv_lobby', { p_room: room })) as {
-    host: string; preset: keyof typeof PRESETS; members: { id: string; name: string }[];
-  } | null;
+/** Der Raum, wenn der Nutzer ihn leitet. */
+async function lobbyOf(room: string, user: string, call: Call): Promise<Lobby> {
+  const lobby = (await call('srv_lobby', { p_room: room })) as Lobby | null;
   if (!lobby || lobby.host !== user) throw new RequestError('Nur wer den Raum leitet, kann starten.');
+  return lobby;
+}
+
+async function startGame(room: string, user: string, call: Call, rng: Rng) {
+  const lobby = await lobbyOf(room, user, call);
   if (lobby.members.length < MIN_PLAYERS) throw new RequestError('Zum Spielen braucht ihr mindestens zwei Leute.');
   const seats = distinctNames(lobby.members);
   const session = openSession(seats, PRESETS[lobby.preset], rng);

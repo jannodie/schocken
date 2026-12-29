@@ -9,7 +9,7 @@ import {
   stayTurn,
   type Turn,
 } from './turn.ts';
-import { RuleError, type DieIndex, type PlayerId, type RevealedHand, type Rng } from './types.ts';
+import { RuleError, type DieIndex, type Hand, type PlayerId, type RevealedHand, type Rng } from './types.ts';
 
 export type Action =
   /** Gemeinsamer 1. Wurf aller Spieler, ausgelöst vom Startspieler. */
@@ -48,15 +48,19 @@ export interface Chips {
   readonly byPlayer: Readonly<Record<PlayerId, number>>;
 }
 
-export interface RoundResult {
-  /** Von der besten zur schlechtesten Hand. */
-  readonly ranking: readonly RevealedHand[];
-  readonly winner: PlayerId;
-  readonly loser: PlayerId;
+/** Wohin die Chips einer Runde wandern. */
+export interface ChipMove {
   readonly fromPot: number;
   readonly fromWinner: number;
   /** Mit Schock aus gewonnen: Der Verlierer verliert sofort die Halbzeit. */
   readonly schockAus: boolean;
+}
+
+export interface RoundResult extends ChipMove {
+  /** Von der besten zur schlechtesten Hand. */
+  readonly ranking: readonly RevealedHand[];
+  readonly winner: PlayerId;
+  readonly loser: PlayerId;
 }
 
 export function startRound(order: readonly PlayerId[], config: Config): Round {
@@ -145,10 +149,42 @@ export function playRound(round: Round, action: Action, config: Config, rng: Rng
   }
 }
 
-/**
- * Wertet aufgedeckte Hände aus (in Aufdeck-Reihenfolge) und verschiebt Chips
- * zum Verlierer. Maßgeblich ist der Wert der Gewinnerhand.
- */
+/** Verschiebt Chips zum Verlierer. Maßgeblich ist der Wert der Gewinnerhand. */
+export function moveChips(
+  winner: PlayerId,
+  loser: PlayerId,
+  hand: Hand,
+  chips: Chips,
+  config: Config,
+): { chips: Chips; move: ChipMove } {
+  const winnerChips = chips.byPlayer[winner] ?? 0;
+
+  if (hand.kind === 'schock-aus') {
+    // Halbzeit verloren: Der Verlierer nimmt alle Chips, auch die der anderen.
+    const byPlayer = Object.fromEntries(
+      Object.keys(chips.byPlayer).map((id) => [id, id === loser ? config.chipCount : 0]),
+    );
+    return { chips: { pot: 0, byPlayer }, move: { fromPot: chips.pot, fromWinner: winnerChips, schockAus: true } };
+  }
+
+  const value = chipValue(hand, config);
+  const fromPot = Math.min(value, chips.pot);
+  const winnerPays = chips.pot === 0 || config.gapRule === 'fill-up';
+  const fromWinner = winnerPays ? Math.min(value - fromPot, winnerChips) : 0;
+  return {
+    chips: {
+      pot: chips.pot - fromPot,
+      byPlayer: {
+        ...chips.byPlayer,
+        [winner]: winnerChips - fromWinner,
+        [loser]: (chips.byPlayer[loser] ?? 0) + fromPot + fromWinner,
+      },
+    },
+    move: { fromPot, fromWinner, schockAus: false },
+  };
+}
+
+/** Wertet aufgedeckte Hände aus (in Aufdeck-Reihenfolge) und verschiebt die Chips. */
 export function settleRound(
   revealed: readonly RevealedHand[],
   chips: Chips,
@@ -162,39 +198,6 @@ export function settleRound(
   }
   const winner = best.player;
   const loser = worst.player;
-  const base = { ranking, winner, loser };
-
-  if (best.hand.kind === 'schock-aus') {
-    // Halbzeit verloren: Der Verlierer nimmt alle Chips, auch die der anderen.
-    const byPlayer = Object.fromEntries(
-      Object.keys(chips.byPlayer).map((id) => [id, id === loser ? config.chipCount : 0]),
-    );
-    return {
-      chips: { pot: 0, byPlayer },
-      result: {
-        ...base,
-        fromPot: chips.pot,
-        fromWinner: chips.byPlayer[winner] ?? 0,
-        schockAus: true,
-      },
-    };
-  }
-
-  const value = chipValue(best.hand, config);
-  const winnerChips = chips.byPlayer[winner] ?? 0;
-  const fromPot = Math.min(value, chips.pot);
-  const winnerPays = chips.pot === 0 || config.gapRule === 'fill-up';
-  const fromWinner = winnerPays ? Math.min(value - fromPot, winnerChips) : 0;
-
-  return {
-    chips: {
-      pot: chips.pot - fromPot,
-      byPlayer: {
-        ...chips.byPlayer,
-        [winner]: winnerChips - fromWinner,
-        [loser]: (chips.byPlayer[loser] ?? 0) + fromPot + fromWinner,
-      },
-    },
-    result: { ...base, fromPot, fromWinner, schockAus: false },
-  };
+  const { chips: after, move } = moveChips(winner, loser, best.hand, chips, config);
+  return { chips: after, result: { ranking, winner, loser, ...move } };
 }

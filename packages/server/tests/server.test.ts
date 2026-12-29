@@ -1,6 +1,6 @@
 import { chooseAction } from '@schocken/ai';
-import { createRng, playerToAct, type Action } from '@schocken/engine';
-import { closeRecap, type Session } from '@schocken/session';
+import { createRng, playerToAct, tallyState, type Action, type TallyRound } from '@schocken/engine';
+import { closeRecap, type Pub, type Session } from '@schocken/session';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { handle, publicSession, RequestError } from '../src/index.ts';
@@ -263,5 +263,118 @@ describe('Räume', () => {
     expect((await r.state(r.users[1]!)).host).toBe(r.users[1]);
     await r.send(r.users[1]!, { type: 'leave-room', room: r.id });
     expect((await base.db.query('select 1 from public.rooms where id = $1', [r.id])).rows).toEqual([]);
+  });
+});
+
+describe('Kneipe', () => {
+  const entry = (winner: string, loser: string, hand: TallyRound['hand'], schock: number | null = null): TallyRound =>
+    ({ winner, loser, hand, schock, throws: null });
+  async function pub(names: string[], guests: string[] = []) {
+    const r = await room(names);
+    const [host] = r.users as [string];
+    const seats = [...r.users.map((member) => ({ member })), ...guests.map((guest) => ({ guest }))];
+    const start = () => r.send(host, { type: 'start-pub', room: r.id, seats, starter: 0 });
+    await start();
+    const now = async (user = host) => (await r.state(user)).game as unknown as { id: string; kind: string; version: number; status: string; view: Pub } | null;
+    const write = async (change: unknown, user = host) => {
+      const { id, version } = (await now())!;
+      return r.send(user, { type: 'pub-round', game: id, version, change });
+    };
+    const add = (round: TallyRound) => write({ index: null, round, dropped: 0 });
+    return { ...r, host, seats, start, now, write, add };
+  }
+
+  it('alle sehen nach jeder Runde denselben Stand, am Ende zählt die Partie für die Raumtabelle', async () => {
+    const p = await pub(['Anna', 'Ben', 'Cem', 'Dana'], ['Opa']);
+    const [a, b, c] = p.users as [string, string, string];
+    const opa = (await p.now())!.view.tally.players[4]!;
+    for (const round of [entry(a, b, 'schock', 5), entry(opa, b, 'schock-aus'), entry(b, c, 'schock-aus'), entry(b, c, 'schock-aus')]) {
+      await p.add(round);
+      const seen = await Promise.all(p.users.map((user) => p.now(user)));
+      for (const game of seen) expect(game).toEqual(seen[0]);
+    }
+    expect((await p.now())!).toMatchObject({ kind: 'pub', status: 'finished', version: 4 });
+    const { table } = await p.state();
+    expect(table).toHaveLength(5);
+    expect(table.find((t) => t.lost === 1)!.name).toBe('Cem');
+    // Der Gast bleibt in der nächsten Partie derselbe.
+    await p.start();
+    expect((await p.now())!.view.tally.players[4]).toBe(opa);
+  });
+
+  it('die Leitung korrigiert, auch nach dem Ende, und verliert dabei nichts unbemerkt', async () => {
+    const p = await pub(['Anna', 'Ben', 'Cem']);
+    const [a, b, c] = p.users as [string, string, string];
+    for (const round of [entry(a, b, 'schock-aus'), entry(a, c, 'schock-aus'), entry(b, c, 'schock-aus')]) await p.add(round);
+    expect((await p.now())!.status).toBe('finished');
+    // Verliert Ben auch die 2. Halbzeit, fällt das Finale weg. Das muss man bestätigen.
+    const change = { index: 1, round: entry(a, b, 'schock-aus'), dropped: 0 };
+    await expect(p.write(change)).rejects.toThrow('Spätere Runden');
+    await p.write({ ...change, dropped: 1 });
+    expect((await p.state()).table.find((t) => t.lost === 1)!.name).toBe('Ben');
+    await p.write({ index: 1, round: null, dropped: 0 });
+    expect((await p.now())!.status).toBe('running');
+    expect((await p.state()).table).toEqual([]);
+  });
+
+  it('lehnt fremde, alte und unmögliche Einträge ab', async () => {
+    const p = await pub(['Anna', 'Ben']);
+    const [a, b] = p.users as [string, string];
+    const good = { index: null, round: entry(a, b, 'jule'), dropped: 0 };
+    const { id } = (await p.now())!;
+    const stranger = (await room(['Zoe'])).users[0]!;
+    await expect(p.write(good, b)).rejects.toThrow('leitet');
+    await expect(p.write(good, stranger)).rejects.toThrow('gibt es nicht');
+    await expect(p.send(a, { type: 'pub-round', game: id, version: 7, change: good })).rejects.toThrow('schon weiter');
+    for (const change of [null, undefined, {}, { ...good, round: entry(a, a, 'jule') }, { ...good, round: entry(a, stranger, 'jule') },
+      { ...good, round: { ...entry(a, b, 'jule'), hand: 'toString' } }, { index: 5, round: null, dropped: 0 }]) {
+      await expect(p.write(change), JSON.stringify(change)).rejects.toThrow(RequestError);
+    }
+    // Gewürfelte Züge gehen hier nicht, und andersherum auch nicht.
+    await expect(p.send(a, { type: 'act', game: id, version: 0, action: { type: 'roll-all' } })).rejects.toThrow('gibt es nicht');
+    await expect(p.send(b, { type: 'start-pub', room: p.id, seats: p.seats, starter: 0 })).rejects.toThrow('leitet');
+    await expect(p.start()).rejects.toThrow('läuft schon');
+    const twice = await Promise.allSettled([p.write(good), p.write(good)]);
+    expect(twice.filter((t) => t.status === 'fulfilled')).toHaveLength(1);
+    expect((await p.now())!.view.tally.rounds).toHaveLength(1);
+  });
+
+  it('prüft die Plätze', async () => {
+    const r = await room(['Anna']);
+    const [anna] = r.users as [string];
+    const start = (seats: unknown, starter: unknown = 0) => r.send(anna, { type: 'start-pub', room: r.id, seats, starter });
+    const me = { member: anna };
+    for (const [seats, starter] of [[[me], 0], [[me, { guest: ' ' }], 0], [[me, { guest: 'anna' }], 0], [[me, me], 0],
+      [[me, { member: randomUUID() }], 0], [[me, { guest: 'Ben' }], 2], [[me, null], 0], ['x', 0]] as const) {
+      await expect(start(seats, starter), JSON.stringify(seats)).rejects.toThrow(RequestError);
+    }
+    await start([me, { guest: 'Ben' }], 1);
+    const view = (await r.state()).game!.view as unknown as Pub;
+    expect(view.names[view.tally.starter]).toBe('Ben');
+  });
+
+  it('nach einem Abbruch ist der Raum wieder frei; geht die Leitung, trägt der Nächste ein', async () => {
+    const p = await pub(['Anna', 'Ben']);
+    const [a, b] = p.users as [string, string];
+    const { id } = (await p.now())!;
+    await p.send(a, { type: 'pub-cancel', game: id, version: 0 });
+    expect(await p.now()).toBeNull();
+    expect((await p.state()).table).toEqual([]);
+    await p.start();
+    await p.send(a, { type: 'leave-room', room: p.id });
+    const game = (await p.now(b))!;
+    await p.send(b, { type: 'pub-round', game: game.id, version: 0, change: { index: null, round: entry(b, a, 'jule'), dropped: 0 } });
+    expect(tallyState((await p.now(b))!.view.tally).chips.byPlayer[a]).toBe(7);
+  });
+
+  it('eine alte Partie lässt sich nicht mehr ändern, sobald eine neue läuft', async () => {
+    const p = await pub(['Anna', 'Ben']);
+    const [a, b] = p.users as [string, string];
+    await p.add(entry(a, b, 'schock-aus'));
+    await p.add(entry(a, b, 'schock-aus'));
+    const old = (await p.now())!;
+    await p.start();
+    await expect(p.send(a, { type: 'pub-round', game: old.id, version: old.version, change: { index: 0, round: null, dropped: 0 } }))
+      .rejects.toThrow('nicht mehr ändern');
   });
 });

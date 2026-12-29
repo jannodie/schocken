@@ -6,3 +6,4 @@ export * from './turn.ts';
 export * from './round.ts';
 export * from './half.ts';
 export * from './game.ts';
+export * from './tally.ts';
