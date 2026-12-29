@@ -150,7 +150,11 @@ export function stayTurn(turn: Turn): Turn {
   return { ...turn, done: true };
 }
 
-/** Begrenzt die erlaubten Würfe nachträglich (Wurfstop). */
+/**
+ * Begrenzt die erlaubten Würfe nachträglich (Wurfstop). Ist der liegende Wurf
+ * damit der letzte, bleibt er wie jeder letzte Wurf bis zum Aufdecken verdeckt.
+ */
 export function limitTurn(turn: Turn, maxThrows: number): Turn {
-  return { ...turn, maxThrows, done: turn.done || turn.throws >= maxThrows };
+  const ends = !turn.done && turn.throws >= maxThrows;
+  return { ...turn, maxThrows, done: turn.done || ends, covered: turn.covered || ends };
 }

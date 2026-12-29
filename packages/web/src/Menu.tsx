@@ -3,6 +3,8 @@ import {
 } from '@schocken/engine';
 import { useState, type RefObject } from 'react';
 import { DieFace } from './Dice.tsx';
+import { Rules } from './Rules.tsx';
+import { applySize, loadSize, SIZES } from './settings.ts';
 import type { Session } from './session.ts';
 
 interface Rank {
@@ -47,31 +49,41 @@ const QUIT = {
 };
 
 /** Im Spiel mit `session`, im Hauptmenü ohne: Dann gibt es nichts abzubrechen. */
-export function Menu({ session, dialog, onQuit, onClose, quit = QUIT }: {
+type View = 'menu' | 'hands' | 'rules' | 'quit';
+
+export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'menu' }: {
   session: Session | null; dialog: RefObject<HTMLDialogElement | null>; onQuit?: () => void; onClose?: () => void;
   /** Texte zum Abbrechen; online verlässt man nur den Tisch. */
   quit?: typeof QUIT;
+  /** Unterseite, mit der sich das Menü öffnet. */
+  start?: 'menu' | 'hands';
 }) {
-  const [quitting, setQuitting] = useState(false);
+  const [view, setView] = useState<View>(start);
+  const [size, setSize] = useState(loadSize);
   const { config, stage } = session?.game ?? { config: PRESETS.standard, stage: 'half-1' as const };
   const own = session && openHand(session);
   const close = () => dialog.current?.close();
 
+  const head = (title: string, extra?: string) => (
+    <header>
+      <button className="quiet back" onClick={() => setView('menu')} aria-label="Zurück zum Menü">&lt;</button>
+      <h2 id="menu-title">{title}</h2>
+      {extra && <p>{extra}</p>}
+    </header>
+  );
+
   return (
-    <dialog ref={dialog} className={quitting ? 'menu is-quitting' : 'menu'} aria-labelledby="menu-title" onClose={() => { setQuitting(false); onClose?.(); }}>
-      {quitting ? (
+    <dialog ref={dialog} className={view === 'quit' ? 'menu is-quitting' : 'menu'} aria-labelledby="menu-title" onClose={() => { setView(start); onClose?.(); }}>
+      {view === 'quit' ? (
         <>
           <h2 id="menu-title">{quit.title}</h2>
           <p>{quit.text}</p>
           <button className="primary" onClick={close}>Weiterspielen</button>
           <button className="danger" onClick={onQuit}>{quit.confirm}</button>
         </>
-      ) : (
+      ) : view === 'hands' ? (
         <>
-          <header>
-            <h2 id="menu-title">Rangfolge der Hände</h2>
-            <p>Chips</p>
-          </header>
+          {head('Hände', 'Chips')}
           <ol className="ranks">
             {RANKS.map(({ title, hand, dice, note }) => {
               const isOwn = own?.hand.kind === hand.kind;
@@ -86,9 +98,30 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT }: {
             })}
           </ol>
           <p>Jule, General und Straße zählen nur, wenn alle drei Würfel aus demselben Wurf stammen.</p>
+          <button className="primary" onClick={close}>{session ? 'Weiterspielen' : 'Schließen'}</button>
+        </>
+      ) : view === 'rules' ? (
+        <>
+          {head('Regeln')}
+          <Rules />
+          <button className="primary" onClick={close}>{session ? 'Weiterspielen' : 'Schließen'}</button>
+        </>
+      ) : (
+        <>
+          <h2 id="menu-title" className="menu-title">Menü</h2>
+          <div className="menu-links">
+            <button onClick={() => setView('hands')}>Hände<span aria-hidden="true">&gt;</span></button>
+            <button onClick={() => setView('rules')}>Regeln<span aria-hidden="true">&gt;</span></button>
+          </div>
+          <label className="size">
+            <span>Größe<strong>{SIZES[size]}</strong></span>
+            <input type="range" min="0" max={SIZES.length - 1} step="1" value={size} aria-valuetext={SIZES[size]}
+              onChange={(e) => { const next = Number(e.target.value); setSize(next); applySize(next); }} />
+            <span className="ticks" aria-hidden="true">{SIZES.map((name) => <small key={name}>{name}</small>)}</span>
+          </label>
           <div className="pair">
             <button className="primary" onClick={close}>{session ? 'Weiterspielen' : 'Schließen'}</button>
-            {onQuit && <button className="quiet" onClick={() => setQuitting(true)}>{quit.label}</button>}
+            {onQuit && <button className="quiet" onClick={() => setView('quit')}>{quit.label}</button>}
           </div>
         </>
       )}

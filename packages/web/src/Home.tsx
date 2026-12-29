@@ -42,7 +42,7 @@ export function Home({ running, pubRunning, onResume, onLocal, onPub, onShop, on
           <button onClick={onPub}>Kneipe<small>{pubRunning ? 'Partie läuft' : 'mit echten Würfeln'}</small></button>
         </div>
       </div>
-      <Menu session={null} dialog={hands} />
+      <Menu session={null} dialog={hands} start="hands" />
     </main>
   );
 }

@@ -25,7 +25,7 @@ const presetOf = (value: unknown): keyof typeof PRESETS => {
 function parseAction(value: unknown): Action {
   const { type, keep } = (value ?? {}) as { type?: unknown; keep?: unknown };
   switch (type) {
-    case 'roll-all': case 'flip': case 'stay': case 'stop': case 'reveal':
+    case 'roll-all': case 'flip': case 'stay': case 'reveal':
       return { type };
     case 'roll': {
       const dice = keep ?? [];

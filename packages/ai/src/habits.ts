@@ -10,7 +10,7 @@ export function habitAction(view: TableView): Action {
   const dice = turn.dice as Dice;
   const hand = recognizeHand(dice, turn.direct);
   const strong = hand.kind === 'schock' ? hand.value >= 4 : hand.kind !== 'hausnummer';
-  if (view.canStay && strong) return { type: view.canStop ? 'stop' : 'stay' };
+  if (view.canStay && strong) return { type: 'stay' };
 
   // Vor dem letzten Wurf reicht es, wenn schon jemand offen schlechter liegt.
   const beatsSomeone = rivals.some((r) => r.done && r.dice.length === 3 && !r.dice.includes(null)
@@ -30,7 +30,8 @@ export function beginnerAction(view: TableView, rng: Rng): Action {
   // Schock aus und Jule erkennt auch ein Anfänger.
   if (view.canStay && (kind === 'schock-aus' || kind === 'jule')) return { type: 'stay' };
   if (rng() < 0.4) return habitAction(view);
-  if (view.canStay && rng() < 0.4) return { type: 'stay' };
+  // Als Startspieler nicht aus Laune: Stehenlassen wäre der Wurfstop für alle.
+  if (view.canStay && !view.canStop && rng() < 0.4) return { type: 'stay' };
   const free = INDICES.filter((i) => !turn.aside[i] && i !== turn.mustReroll);
   const keep = free.filter(() => rng() < 0.4);
   if (turn.mustReroll === null && keep.length === free.length) keep.pop();

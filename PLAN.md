@@ -178,7 +178,7 @@ Jede Phase ist für sich nutzbar. Nach jeder Phase wird gespielt und getestet.
 **Aufgaben:**
 - Einfache React-Oberfläche ohne Pixel-Look: Würfel, Becher, Chips, Rundenanzeige.
 - Ein Gerät, Spieler wechseln nacheinander.
-- Anzeige der möglichen Aktionen (Würfeln, Beiseitelegen, Umdrehen, Stehenlassen, Aufdecken; für den Startspieler zusätzlich ein Button „Wurfstop“).
+- Anzeige der möglichen Aktionen (Würfeln, Beiseitelegen, Umdrehen, Stehenlassen, Aufdecken; beim Startspieler ist „Stehenlassen“ nach Wurf 1 oder 2 zugleich der Wurfstop).
 - Einstellungen: Anzahl Spieler, Regelwerk-Preset.
 
 **Abnahme:** Eine komplette Partie mit Freunden ist ohne Fehler durchspielbar.

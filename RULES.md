@@ -26,7 +26,9 @@ Gleiche Hand: weniger Würfe gewinnt, danach wer zuerst aufgedeckt hat.
 
 **Verdeckter letzter Wurf:** Den letzten erlaubten Wurf sieht bis zur Aufdeckrunde niemand, auch nicht der Werfer selbst (von Jan am 29.12.2026 entschieden). Nach einem Wurfstop im 2. Wurf gilt das genauso für den 2. Wurf der anderen (von Jan bestätigt). Beiseitegelegte Würfel bleiben sichtbar.
 
-**Wurfstop:** Nur der Startspieler darf nach seinem 1. oder 2. Wurf den Wurfstop setzen. Er lässt damit stehen, und alle anderen haben in dieser Runde höchstens so viele Würfe wie er. Lässt er ohne Wurfstop stehen, behalten die anderen ihre 3 Würfe.
+**Wurfstop:** Lässt der Startspieler nach seinem 1. oder 2. Wurf stehen, ist das der Wurfstop: Alle anderen haben in dieser Runde höchstens so viele Würfe wie er. Einen eigenen Knopf gibt es nicht (von Jan am 30.12.2026 entschieden).
+
+**Verdeckter 1. Wurf:** Nach dem gemeinsamen 1. Wurf bleiben alle Becher zu. Die Würfel eines Spielers werden erst sichtbar, wenn er an der Reihe ist, der Startspieler also vor seinem Wurfstop nichts von den anderen. Nach einem Wurfstop im 1. Wurf bleiben die anderen bis zur Aufdeckrunde verdeckt (von Jan am 30.12.2026 entschieden).
 
 **Beiseitelegen:** Beiseitegelegte Würfel kommen in dieser Runde nicht mehr in den Becher.
 

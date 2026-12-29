@@ -1,5 +1,5 @@
 import type { Chips, PlayerId, Round } from '@schocken/engine';
-import { recognizeHand, visibleDice } from '@schocken/engine';
+import { recognizeHand, tableDice } from '@schocken/engine';
 import type { CSSProperties } from 'react';
 import { Cup, DieFace, HalfChip } from './Dice.tsx';
 import type { Session } from './session.ts';
@@ -43,9 +43,10 @@ export function Seats({ session, players, round, chips, chipsBefore, open, shown
   return (
     <ul className="seats" aria-label="Spieler">
       {players.map((id, i) => {
-        const turn = round.turns[round.order.indexOf(id)];
+        const index = round.order.indexOf(id);
+        const turn = round.turns[index];
         const revealed = open.includes(id);
-        const dice = turn ? visibleDice(turn, revealed) : [];
+        const dice = tableDice(round, index, revealed);
         const hidden = dice.filter((d) => d === null).length;
         const count = chips.byPlayer[id] ?? 0;
         const gained = count - (chipsBefore?.byPlayer[id] ?? count);

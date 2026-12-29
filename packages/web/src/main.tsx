@@ -5,6 +5,9 @@ import '@fontsource/jersey-15';
 import './styles.css';
 import './skins.css';
 import { walnutTile } from './wood.ts';
+import { applySize, loadSize } from './settings.ts';
+
+applySize(loadSize());
 
 document.documentElement.style.setProperty('--walnut', walnutTile());
 

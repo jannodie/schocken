@@ -192,6 +192,10 @@ export function rivalSpread(
   mayFlip: boolean, maxThrows = rival.maxThrows,
 ): Spread {
   const { dice, aside, throws } = rival;
+  if (dice.includes(null) && !rival.done) {
+    // War noch nicht dran: Alles ist möglich, und es folgen noch Würfe.
+    return soloSpreads(maxThrows, mayFlip)[throws]![cupIds.get('')!]!;
+  }
   if (dice.includes(null)) {
     // Verdeckt: Nur die beiseitegelegten Würfel sind bekannt.
     const cup = cupIds.get(keyOf(dice.filter((d) => d !== null)))!;

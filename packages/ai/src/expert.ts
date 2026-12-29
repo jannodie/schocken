@@ -68,19 +68,16 @@ export function expertAction(view: TableView): Action {
   const { turn, config } = view;
   const { throws, maxThrows } = turn;
   const dice = turn.dice as Dice;
-  const stay = worthAgainst(view);
-  // Der Startspieler kann nach jedem weiteren Wurf wieder den Wurfstop setzen.
+  const open = worthAgainst(view);
+  // Lässt der Startspieler früher stehen, haben auch die anderen nur so viele Würfe.
   const starter = config.starterLock && view.rivals.every((r) => !r.before);
   const stops = new Map<number, Worth>();
   if (starter) for (let t = throws; t < maxThrows; t++) stops.set(t, worthAgainst(view, t));
-  const worth: Worth = (hand, t) => Math.max(stay(hand, t), stops.get(t)?.(hand, t) ?? -Infinity);
+  const worth: Worth = (hand, t) => (stops.get(t) ?? open)(hand, t);
 
   const options = rollOptions(dice, turn.aside, turn.mustReroll, view.canFlip);
   const roll = bestRoll(options, cupValues(worth, throws, maxThrows, config.allowFlipSixes)[throws + 1]);
   const hand = handOf(dice, turn.direct);
-  if (view.canStay && (!roll || worth(hand, throws) >= roll.value)) {
-    const stop = view.canStop ? (stops.get(throws)?.(hand, throws) ?? -Infinity) : -Infinity;
-    return { type: stop > stay(hand, throws) ? 'stop' : 'stay' };
-  }
+  if (view.canStay && (!roll || worth(hand, throws) >= roll.value)) return { type: 'stay' };
   return roll!.option.flip ? { type: 'flip' } : { type: 'roll', keep: roll!.option.keep };
 }

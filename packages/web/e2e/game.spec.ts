@@ -72,8 +72,9 @@ test('1. und 2. Wurf sind offen, der 3. bleibt bis zum Aufdecken unter dem Beche
   const seat = page.locator('.seat', { hasText: starter });
   const stage = page.locator('.stage');
   await button(page, 'Alle würfeln').click();
-  // Der gemeinsame Wurf liegt bei allen offen.
-  await expect(page.locator('.seat .die')).toHaveCount(6);
+  // Offen liegt nur der Wurf des Spielers am Zug, der andere bleibt unter dem Becher.
+  await expect(page.locator('.seat .die')).toHaveCount(3);
+  await expect(page.locator('.seat .mini-hidden')).toHaveCount(3);
   await settle(page);
 
   const slots = page.locator('.die-slot');
@@ -102,25 +103,33 @@ test('1. und 2. Wurf sind offen, der 3. bleibt bis zum Aufdecken unter dem Beche
   await expect(seat.locator('.die')).toHaveCount(3);
 });
 
-test('Wurfstop hat nur der Startspieler und führt nach Wurf 1 zum Aufdecken', async ({ page }) => {
+test('Stehenlassen ist beim Startspieler der Wurfstop, die anderen bleiben verdeckt', async ({ page }) => {
   await startGame(page, ['Anna', 'Ben']);
   await button(page, 'Alle würfeln').click();
   await settle(page);
-  await button(page, 'Wurfstop bei 1').click();
+  // Wer noch nicht dran war, liegt unter dem Becher.
+  const waiting = page.locator('.seat:not(.is-shown)');
+  await expect(waiting.locator('.mini-hidden')).toHaveCount(3);
+  await expect(waiting.locator('.die')).toHaveCount(0);
+  await expect(button(page, /Stehen lassen/)).toContainText('Wurfstop: alle höchstens 1 Wurf');
+  await button(page, /Stehen lassen/).click();
   await settle(page);
-  // Nach Wurf 1 liegt alles offen, es gibt nichts aufzudecken.
   await button(page, /zeigt die Hand/).click();
   await expect(page.locator('.actions button')).toHaveCount(0);
-  await button(page, /zeigt die Hand/).click();
+  await button(page, /deckt auf/).click();
   await button(page, /Nächste Runde|Halbzeit starten/).click();
   await settle(page);
 
+  // Macht der Startspieler alle drei Würfe, hat der Nächste keinen Wurfstop.
   await button(page, 'Alle würfeln').click();
   await settle(page);
-  await button(page, 'Stehen lassen').click();
-  await expect(page.locator('.actions button')).toHaveCount(0);
-  await expect(button(page, 'Stehen lassen')).toBeVisible();
-  await expect(button(page, /Wurfstop/)).toHaveCount(0);
+  for (let i = 0; i < 2; i++) {
+    await button(page, /Würfel würfeln/).click();
+    await settle(page);
+  }
+  await expect(page.getByText('1. von 3 Würfen')).toBeVisible();
+  await expect(button(page, /Stehen lassen/)).toBeVisible();
+  await expect(button(page, /Stehen lassen/)).not.toContainText('Wurfstop');
 });
 
 test('Doppeltippen verbraucht nur einen Wurf und Neuladen behält den Stand', async ({ page }) => {
@@ -172,7 +181,7 @@ test('Wurfstop bei 2 kommt groß ins Bild, nur einmal, und lässt sich wegtippen
   await settle(page);
   await button(page, '3 Würfel würfeln').click();
   await settle(page);
-  await button(page, 'Wurfstop bei 2').click();
+  await button(page, /Stehen lassen/).click();
   const call = page.locator('.stop-call');
   await expect(call).toBeVisible();
   await expect(call.getByRole('alert')).toContainText('Für alle ist nach 2 Würfen Schluss.');
@@ -192,7 +201,7 @@ test('Wurfstop-Overlay verschwindet von selbst, auch ohne Animationen', async ({
   await startGame(page, ['Anna', 'Ben']);
   await button(page, 'Alle würfeln').click();
   await settle(page);
-  await button(page, 'Wurfstop bei 1').click();
+  await button(page, /Stehen lassen/).click();
   await expect(page.locator('.stop-call')).toBeVisible();
   await expect(page.locator('.stop-call')).toHaveCount(0);
   await expect(button(page, /zeigt die Hand/)).toBeVisible();
@@ -233,10 +242,13 @@ for (const [width, height] of [[320, 640], [375, 812], [667, 375], [812, 375]] a
     await page.goto('/');
     await button(page, 'Weiterspielen').click();
     await button(page, 'Menü').click();
+    await button(page, /^Hände/).click();
     const menu = page.getByRole('dialog');
     await expect(menu.locator('.ranks li')).toHaveCount(6);
     await expect(menu.locator('.is-own')).toHaveCount(1);
     await expect(menu.locator('.is-own')).toContainText('Hand von');
+    // Abbrechen steht auf der ersten Seite des Menüs.
+    await button(page, 'Zurück zum Menü').click();
     await expect(button(page, 'Spiel abbrechen')).toBeInViewport({ ratio: 1 });
     // Nichts scrollt, und kein Name ist breiter als seine Spalte.
     expect(await menu.evaluate((d) => [d.scrollHeight - d.clientHeight, d.scrollWidth - d.clientWidth,
@@ -398,4 +410,52 @@ test('der Tisch passt auch auf ein sehr kleines Handy', async ({ page }) => {
   await button(page, 'Weiterspielen').click();
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await expectNoSidewaysScroll(page);
+});
+
+test('Zahnrad: Regeln als Unterpunkt, Größe in drei Stufen und gemerkt', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  const die = () => page.locator('.table').evaluate((t) => getComputedStyle(t).getPropertyValue('--die'));
+  const fontSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const medium = await fontSize();
+  await button(page, 'Menü').click();
+  await button(page, /^Regeln/).click();
+  await expect(page.getByRole('dialog')).toContainText('Wurfstop');
+  await button(page, 'Zurück zum Menü').click();
+  const slider = page.getByRole('slider', { name: /Größe/ });
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Groß');
+  expect(await fontSize()).toBeGreaterThan(medium);
+  expect(await die()).toContain('1.14');
+  await page.reload();
+  await button(page, 'Weiterspielen').click();
+  expect(await fontSize()).toBeGreaterThan(medium);
+});
+
+test('das Rundenergebnis kommt als Popup über den Tisch', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await button(page, /Stehen lassen/).click();
+  await settle(page);
+  await button(page, /zeigt die Hand/).click();
+  await button(page, /deckt auf/).click();
+  const popup = page.getByRole('dialog', { name: 'Ergebnis' });
+  await expect(popup).toBeVisible();
+  await expect(popup.getByRole('heading')).toBeVisible();
+  // Das Zahnrad bleibt erreichbar.
+  await button(page, 'Menü').click();
+  await button(page, 'Weiterspielen').click();
+  await popup.getByRole('button', { name: /Nächste Runde|Halbzeit starten/ }).click();
+  await expect(popup).toHaveCount(0);
+});
+
+test('Würfeln sitzt unten, wo vorher „Alle würfeln“ war, Stehen lassen darüber', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  const all = (await button(page, 'Alle würfeln').boundingBox())!;
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  const roll = (await button(page, /Würfel würfeln/).boundingBox())!;
+  const stay = (await button(page, /Stehen lassen/).boundingBox())!;
+  expect(stay.y + stay.height).toBeLessThanOrEqual(roll.y);
+  expect(Math.abs(roll.y + roll.height - (all.y + all.height))).toBeLessThanOrEqual(8);
 });

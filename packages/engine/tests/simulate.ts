@@ -11,7 +11,7 @@ const INDICES = [0, 1, 2] as const;
 /** Beliebiger regelkonformer Zug während der eigenen Würfe. */
 function randomAction(turn: Turn, mayStop: boolean, rng: Rng): Action {
   if (canFlip(turn) && rng() < 0.5) return { type: 'flip' };
-  if (mayStop && rng() < 0.2) return { type: 'stop' };
+  if (mayStop && canStay(turn) && rng() < 0.2) return { type: 'stay' };
   if (canStay(turn) && rng() < 0.3) return { type: 'stay' };
   const free = INDICES.filter((i) => !turn.aside[i] && i !== turn.mustReroll);
   const keep: DieIndex[] = free.filter(() => rng() < 0.5);
@@ -24,7 +24,7 @@ function randomAction(turn: Turn, mayStop: boolean, rng: Rng): Action {
 function sensibleAction(turn: Turn, mayStop: boolean): Action {
   if (canFlip(turn)) return { type: 'flip' };
   const ones = INDICES.filter((i) => turn.dice?.[i] === 1);
-  if (canStay(turn) && ones.length >= 2) return { type: mayStop ? 'stop' : 'stay' };
+  if (canStay(turn) && ones.length >= 2) return { type: 'stay' };
   return { type: 'roll', keep: ones };
 }
 

@@ -7,9 +7,10 @@ import {
   limitTurn,
   rollTurn,
   stayTurn,
+  visibleDice,
   type Turn,
 } from './turn.ts';
-import { RuleError, type DieIndex, type Hand, type PlayerId, type RevealedHand, type Rng } from './types.ts';
+import { RuleError, type Die, type DieIndex, type Hand, type PlayerId, type RevealedHand, type Rng } from './types.ts';
 
 export type Action =
   /** Gemeinsamer 1. Wurf aller Spieler, ausgelöst vom Startspieler. */
@@ -17,10 +18,8 @@ export type Action =
   /** Weiterer Wurf; `keep` legt zusätzliche Würfel endgültig beiseite. */
   | { readonly type: 'roll'; readonly keep?: readonly DieIndex[] }
   | { readonly type: 'flip' }
-  /** Eigenes Ergebnis stehen lassen, ohne die anderen zu begrenzen. */
+  /** Ergebnis stehen lassen. Beim Startspieler ist das zugleich der Wurfstop für alle. */
   | { readonly type: 'stay' }
-  /** Wurfstop: Der Startspieler lässt stehen und begrenzt alle auf seine Wurfzahl. */
-  | { readonly type: 'stop' }
   | { readonly type: 'reveal' };
 
 /**
@@ -86,7 +85,7 @@ export function currentTurn(round: Round): Turn {
   return turn;
 }
 
-/** Darf der Spieler am Zug den Wurfstop setzen? */
+/** Begrenzt „Stehen lassen“ jetzt alle anderen (Wurfstop)? */
 export function canStop(round: Round, config: Config): boolean {
   return (
     config.starterLock &&
@@ -94,6 +93,18 @@ export function canStop(round: Round, config: Config): boolean {
     round.current === 0 &&
     canStay(currentTurn(round))
   );
+}
+
+/**
+ * Was der Tisch von den Würfeln sieht, null steht für einen verdeckten. Wer noch
+ * nicht dran war, hat seinen 1. Wurf unter dem Becher: Sonst wüsste der
+ * Startspieler vor seinem Wurfstop, was die anderen haben.
+ */
+export function tableDice(round: Round, index: number, revealed: boolean): readonly (Die | null)[] {
+  const turn = round.turns[index];
+  if (!turn) return [];
+  const waiting = round.phase === 'throws' && index > round.current;
+  return waiting && !revealed ? visibleDice(turn, false).map(() => null) : visibleDice(turn, revealed);
 }
 
 /** Geht zum nächsten Spieler mit offenen Würfen, sonst in die Aufdeckrunde. */
@@ -119,7 +130,6 @@ const PHASE_OF: Record<Action['type'], RoundPhase> = {
   roll: 'throws',
   flip: 'throws',
   stay: 'throws',
-  stop: 'throws',
   reveal: 'reveal',
 };
 
@@ -137,12 +147,10 @@ export function playRound(round: Round, action: Action, config: Config, rng: Rng
       return replaceCurrent(rollTurn(currentTurn(round), action.keep ?? [], rng));
     case 'flip':
       return replaceCurrent(flipSixes(currentTurn(round)));
-    case 'stay':
-      return replaceCurrent(stayTurn(currentTurn(round)));
-    case 'stop': {
-      if (!canStop(round, config)) throw new RuleError('Wurfstop ist hier nicht erlaubt.');
-      const limit = currentTurn(round).throws;
-      return withTurns(round, round.turns.map((turn) => limitTurn(turn, limit)));
+    case 'stay': {
+      const stayed = stayTurn(currentTurn(round));
+      if (!canStop(round, config)) return replaceCurrent(stayed);
+      return withTurns(round, round.turns.map((t, i) => (i === round.current ? stayed : limitTurn(t, stayed.throws))));
     }
     case 'reveal':
       return reveal(round);

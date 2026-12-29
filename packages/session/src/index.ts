@@ -1,6 +1,6 @@
 import { chooseAction, type Level } from '@schocken/ai';
 import {
-  createGame, play, playerToAct,
+  canStop, createGame, play, playerToAct,
   type Action, type Chips, type Config, type DieIndex, type Game, type PlayerId, type Rng, type Round,
   type RoundResult, type Stage,
 } from '@schocken/engine';
@@ -74,7 +74,7 @@ export function closeRecap(session: Session): Session {
 }
 
 const EVENT_OF: Partial<Record<Action['type'], TableEvent>> = {
-  'roll-all': 'rolled', roll: 'rolled', reveal: 'revealed', stop: 'stopped',
+  'roll-all': 'rolled', roll: 'rolled', reveal: 'revealed',
 };
 
 /** Führt die Aktion des Spielers am Zug aus. */
@@ -83,7 +83,8 @@ export function act(session: Session, action: Action, rng: Rng): Session {
   const player = playerToAct(before);
   if (player === null) return session;
   const game = play(before, player, action, rng);
-  const type = EVENT_OF[action.type];
+  // Lässt der Startspieler früher stehen, ist das der Wurfstop mit eigenem Auftritt.
+  const type = action.type === 'stay' && canStop(before.half.round, before.config) ? 'stopped' : EVENT_OF[action.type];
   const next: Session = { ...session, game, keep: [], event: type ? { player, type } : null };
 
   const stageEnded = game.finished.length > before.finished.length;

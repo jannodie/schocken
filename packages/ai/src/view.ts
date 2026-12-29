@@ -1,5 +1,5 @@
 import {
-  canFlip, canStay, canStop, currentTurn, visibleDice,
+  canFlip, canStay, canStop, currentTurn, tableDice,
   type Config, type Die, type DieIndex, type Game, type Turn,
 } from '@schocken/engine';
 
@@ -28,6 +28,7 @@ export interface TableView {
   readonly turn: Turn;
   readonly canFlip: boolean;
   readonly canStay: boolean;
+  /** Stehenlassen ist gerade zugleich der Wurfstop für alle anderen. */
   readonly canStop: boolean;
   readonly rivals: readonly Rival[];
 }
@@ -45,7 +46,7 @@ export function tableView(game: Game): TableView {
     canStay: canStay(turn),
     canStop: canStop(round, game.config),
     rivals: round.turns.flatMap((t, i) => (i === round.current ? [] : [{
-      dice: visibleDice(t, false),
+      dice: tableDice(round, i, false),
       aside: t.aside,
       throws: t.throws,
       maxThrows: t.maxThrows,

@@ -75,7 +75,8 @@ describe('Online-Partie', () => {
       const open = round.revealed.map((h) => h.player);
       round.turns.forEach((turn, t) => {
         const real = full.game.half.round.turns[t]!;
-        if (!turn.covered || open.includes(round.order[t]!)) { expect(turn).toEqual(real); return; }
+        const waiting = round.phase === 'throws' && t > round.current;
+        if ((!turn.covered && !waiting) || open.includes(round.order[t]!)) { expect(turn).toEqual(real); return; }
         hidden++;
         const last = turn.history.at(-1)!;
         turn.dice!.forEach((die, d) => expect(die).toBe(turn.aside[d] ? real.dice![d] : 1));

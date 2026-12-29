@@ -1,4 +1,4 @@
-import type { Dice, Round, Turn } from '@schocken/engine';
+import { tableDice, type Dice, type Round, type Turn } from '@schocken/engine';
 import type { Session } from '@schocken/session';
 
 /**
@@ -14,12 +14,16 @@ export function publicSession(session: Session): Session {
 
 function publicRound(round: Round): Round {
   const open = new Set(round.revealed.map((r) => r.player));
-  return { ...round, turns: round.turns.map((turn, i) => (open.has(round.order[i]!) ? turn : publicTurn(turn))) };
+  return {
+    ...round,
+    turns: round.turns.map((turn, i) =>
+      (open.has(round.order[i]!) ? turn : publicTurn(turn, tableDice(round, i, false)))),
+  };
 }
 
-function publicTurn(turn: Turn): Turn {
-  if (!turn.covered || turn.dice === null) return turn;
-  const hide = (dice: Dice) => dice.map((d, i) => (turn.aside[i] ? d : 1)) as unknown as Dice;
+function publicTurn(turn: Turn, shown: readonly unknown[]): Turn {
+  if (turn.dice === null || !shown.includes(null)) return turn;
+  const hide = (dice: Dice) => dice.map((d, i) => (shown[i] === null ? 1 : d)) as unknown as Dice;
   return {
     ...turn,
     dice: hide(turn.dice),

@@ -20,7 +20,7 @@ function toRecap(session: Session, rng: Rng): Session {
     let action: Action;
     if (round.phase === 'first-roll') action = { type: 'roll-all' };
     else if (round.phase === 'reveal') action = { type: 'reveal' };
-    else if (canStop(round, s.game.config) && rng() < 0.3) action = { type: 'stop' };
+    else if (canStop(round, s.game.config) && rng() < 0.3) action = { type: 'stay' };
     else action = currentTurn(round).throws < 2 ? { type: 'roll' } : { type: 'stay' };
     s = act(s, action, rng);
   }

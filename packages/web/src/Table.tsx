@@ -9,6 +9,7 @@ import { layout, Seats } from './Seats.tsx';
 import { botToAct, type Session } from './session.ts';
 import { StopCall, STOP_MS } from './StopCall.tsx';
 import type { Reward } from './wallet.ts';
+import { Gear } from './Gear.tsx';
 import { chipText, handName, handWorth, recapText, STAGE_NAME, throwCount } from './text.ts';
 
 /** So lange bleibt ein Spieler nach seinem letzten Wurf bzw. dem Aufdecken in der Mitte. */
@@ -129,6 +130,15 @@ export function Table(props: Props) {
       : <TurnActions {...props} round={round} />);
   }
 
+  // Ergebnisse kommen als Popup über den Tisch, damit sie nicht untergehen.
+  const popup = Boolean(recap && !holding);
+  const controls = (
+    <div className="actions" aria-busy={props.busy} inert={props.busy}>
+      {props.notice && <p className="error" role="alert">{props.notice}</p>}
+      {actions || <p className="waiting">{waitingText(props, shown, next, holding)}</p>}
+    </div>
+  );
+
   return (
     <main className="table">
       <header className="bar">
@@ -136,7 +146,7 @@ export function Table(props: Props) {
           <h1>{STAGE_NAME[recap?.stage ?? game.stage]}</h1>
           <p>Runde {recap ? half.results.length : half.results.length + 1}</p>
         </div>
-        <button className="quiet" onClick={onMenu}>Menü</button>
+        <button className="gear" onClick={onMenu} aria-label="Menü"><Gear /></button>
       </header>
       <div className={`ring${calling || (event?.type === 'revealed' && round.revealed.at(-1)?.hand.kind === 'schock-aus') ? ' is-hit' : ''}`} ref={ring} style={ringStyle}>
         <div className="tabletop" />
@@ -145,13 +155,20 @@ export function Table(props: Props) {
         <p className="pot"><span key={chips.pot} className="chips">{chips.pot}</span> in der Mitte</p>
         {/* Tippen überspringt die kurze Pause vor dem nächsten Spieler. */}
         <section className="stage" ref={stage} aria-live="polite" onClick={holding ? skip : undefined}>
-          {content}
+          {!popup && content}
         </section>
       </div>
-      <div className="actions" aria-busy={props.busy} inert={props.busy}>
-        {props.notice && <p className="error" role="alert">{props.notice}</p>}
-        {actions || <p className="waiting">{waitingText(props, shown, next, holding)}</p>}
-      </div>
+      {popup ? (
+        <>
+          <div className="actions" />
+          <div className="result">
+            <section className="result-card" role="dialog" aria-label="Ergebnis" aria-live="polite">
+              {content}
+              {controls}
+            </section>
+          </div>
+        </>
+      ) : controls}
       {recap?.stageLoser && !holding && <ChipRain />}
       {calling && (
         <StopCall name={names[calling.player]!} throws={turnOf(round, calling.player).throws}
@@ -268,25 +285,21 @@ function RevealButton({ session, round, onAct }: PartProps) {
 function TurnActions({ session, round, onAct }: PartProps) {
   const turn = round.turns[round.current]!;
   const { keep, game } = session;
-  const mayStop = game.config.starterLock && round.current === 0;
+  const stops = canStop(round, game.config);
   const rolling = 3 - turn.aside.filter(Boolean).length - keep.length;
   return (
     <>
+      {/* Würfeln bleibt unten, wo auch „Alle würfeln“ sitzt: Zu schnelles Doppeltippen lässt so nichts stehen. */}
+      <div className="pair">
+        <button className={stops ? 'stop' : 'stay'} disabled={!canStay(turn)} onClick={() => onAct({ type: 'stay' })}>
+          Stehen lassen{stops && <small>Wurfstop: alle höchstens {throwCount(turn.throws)}</small>}
+        </button>
+      </div>
       <div className="pair">
         {canFlip(turn) && <button onClick={() => onAct({ type: 'flip' })}>Sechsen umdrehen</button>}
         <button className="primary" disabled={!canRoll(turn) || rolling === 0} onClick={() => onAct({ type: 'roll', keep })}>
           {rolling === 0 ? 'Alle Würfel liegen beiseite' : rolling === 1 ? '1 Würfel würfeln' : `${rolling} Würfel würfeln`}
         </button>
-      </div>
-      <div className="pair">
-        <button className="stay" disabled={!canStay(turn)} onClick={() => onAct({ type: 'stay' })}>
-          Stehen lassen{mayStop && <small>gilt nur für dich</small>}
-        </button>
-        {mayStop && (
-          <button className="stop" disabled={!canStop(round, game.config)} onClick={() => onAct({ type: 'stop' })}>
-            Wurfstop bei {turn.throws}<small>alle höchstens {throwCount(turn.throws)}</small>
-          </button>
-        )}
       </div>
     </>
   );
