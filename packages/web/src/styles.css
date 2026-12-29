@@ -274,6 +274,27 @@ small { display: block; font-size: 0.75rem; font-weight: 400; }
 dialog { width: min(100% - 32px, 420px); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 dialog[open] { display: grid; gap: var(--s3); }
 dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
+/* Online */
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.stack label { font-weight: 600; }
+.field {
+  width: 100%; min-width: 0; min-height: 48px; padding: 0 var(--s3);
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.field::placeholder { color: var(--muted); }
+.code { text-transform: uppercase; letter-spacing: 0.1em; }
+.inline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2); }
+.setup-head > div { min-width: 0; }
+.room-list { display: grid; gap: var(--s2); }
+.room-list button { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); width: 100%; }
+.room-list small { color: var(--muted); font-weight: 400; }
+.standings { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.standings th { color: var(--muted); font-weight: 400; }
+.standings :is(th, td) { padding: var(--s2) 0; border-bottom: 1px solid var(--line); text-align: right; }
+.standings :is(th, td):first-child { width: 50%; text-align: left; }
+.actions[aria-busy='true'] { opacity: 0.6; }
+
 /* Hauptmenü: der leere Tisch, Schrift wie beim Wurfstop */
 .home { padding-top: var(--s4); }
 .home .stage { gap: var(--s5); margin-inline: calc(var(--seat) / 2 + 6px); padding: 0; }

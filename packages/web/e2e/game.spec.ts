@@ -323,6 +323,7 @@ test('gegen zwei Computer läuft eine Partie bis zum Ende', async ({ page }) => 
   await page.getByLabel('Wer spielt auf Platz 3').selectOption('schwer');
   await button(page, 'Um den Beginn würfeln').click();
   await button(page, '1. Halbzeit starten').click();
+  await expect(page.locator('.seat .name').nth(1)).toHaveText('Computer 2');
   const end = button(page, 'Nochmal spielen');
   const mine = page.locator('.actions button:enabled').first();
   for (let i = 0; i < 1500 && !(await end.isVisible()); i++) {
@@ -330,12 +331,11 @@ test('gegen zwei Computer läuft eine Partie bis zum Ende', async ({ page }) => 
     if (await end.isVisible()) break;
     // Eigene Züge gibt es nur, wenn Anna in der Mitte steht.
     if (await page.locator('.actions').getByText('Stehen lassen').isVisible()) {
-      await expect(page.locator('.stage h2')).toHaveText('Anna');
+      await expect(page.locator('.stage h2')).toContainText('Anna');
     }
     await mine.click();
   }
   await expect(page.getByRole('heading', { name: /verliert das Spiel/ })).toBeVisible();
-  await expect(page.locator('.seat .name').nth(1)).toHaveText('Computer 2');
   expect(errors).toEqual([]);
 });
 

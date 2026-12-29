@@ -1,0 +1,5 @@
+project_id = "schocken"
+
+[functions.play]
+# Nur angemeldete Spieler erreichen den Spielserver.
+verify_jwt = true

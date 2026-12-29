@@ -5,7 +5,7 @@ import type { Session } from './session.ts';
 import { STAGE_NAME } from './text.ts';
 
 /** Hauptmenü: der leere Spieltisch. `running` ist eine unterbrochene Partie. */
-export function Home({ running, onResume, onNew }: { running: Session | null; onResume: () => void; onNew: () => void }) {
+export function Home({ running, onResume, onNew, onOnline }: { running: Session | null; onResume: () => void; onNew: () => void; onOnline?: (() => void) | undefined }) {
   const hands = useRef<HTMLDialogElement>(null);
   return (
     <main className="table home">
@@ -28,6 +28,7 @@ export function Home({ running, onResume, onNew }: { running: Session | null; on
           <button className={running ? '' : 'primary'} onClick={onNew}>
             Neues Spiel{running && <small>beendet die laufende Partie</small>}
           </button>
+          {onOnline && <button onClick={onOnline}>Online</button>}
           <button onClick={() => hands.current?.showModal()}>Hände</button>
         </div>
       </div>

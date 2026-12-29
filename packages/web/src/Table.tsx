@@ -27,7 +27,12 @@ interface Props {
   onToggle: (die: DieIndex) => void;
   onCloseRecap: () => void;
   onMenu: () => void;
-  onNewSetup: () => void;
+  onNewSetup?: () => void;
+  /** Der eigene Zug ist unterwegs zum Server. */
+  busy?: boolean;
+  notice?: string;
+  /** Knopf nach dem Spielende, sonst „Nochmal spielen“. */
+  endLabel?: string;
 }
 
 /** Spieler in der Tischmitte. Er bleibt kurz stehen, bevor der nächste herangeholt wird. */
@@ -139,7 +144,8 @@ export function Table(props: Props) {
           {content}
         </section>
       </div>
-      <div className="actions">
+      <div className="actions" aria-busy={props.busy} inert={props.busy}>
+        {props.notice && <p className="error" role="alert">{props.notice}</p>}
         {actions || <p className="waiting">{waitingText(props, shown, next, holding)}</p>}
       </div>
       {calling && (
@@ -280,7 +286,7 @@ function TurnActions({ session, round, onAct }: PartProps) {
   );
 }
 
-function recapParts({ session, onCloseRecap, onNewSetup }: Props) {
+function recapParts({ session, onCloseRecap, onNewSetup, endLabel }: Props) {
   const recap = session.recap!;
   const text = recapText(session, recap);
   return {
@@ -294,8 +300,8 @@ function recapParts({ session, onCloseRecap, onNewSetup }: Props) {
     ),
     actions: (
       <>
-        <button className="primary" onClick={onCloseRecap}>{text.button}</button>
-        {session.game.loser && <button onClick={onNewSetup}>Spieler ändern</button>}
+        <button className="primary" onClick={onCloseRecap}>{(session.game.loser && endLabel) || text.button}</button>
+        {session.game.loser && onNewSetup && <button onClick={onNewSetup}>Spieler ändern</button>}
       </>
     ),
   };

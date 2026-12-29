@@ -14,6 +14,8 @@
   "dependencies": {
     "@schocken/ai": "*",
     "@schocken/engine": "*",
+    "@schocken/session": "*",
+    "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

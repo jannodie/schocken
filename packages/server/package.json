@@ -1,0 +1,17 @@
+{
+  "name": "@schocken/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.tests.json",
+    "bundle": "vite build --config vite.config.ts"
+  },
+  "dependencies": {
+    "@schocken/ai": "*",
+    "@schocken/engine": "*",
+    "@schocken/session": "*"
+  }
+}

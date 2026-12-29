@@ -22,7 +22,9 @@ npm run compare     # Stärke der Computergegner messen
 - **Offen für die Abnahme von Phase 2:** eine komplette Partie mit Freunden.
 - **Phase 3 (Computergegner): fertig, 29.12.2026.** Code in `packages/ai`. Einstieg: `chooseAction(game, level, rng)`. „leicht“ spielt oft nach Gefühl, „mittel“ nach Faustregeln, „schwer“ rechnet alle Würfe exakt durch. Der Computer sieht nur, was offen am Tisch liegt (`view.ts`), und die Engine prüft jeden Zug. Bei „Neues Spiel“ lässt sich jeder Platz auf Mensch oder Computer stellen.
 - **Gemessen, je 1.000 Partien zu zweit:** schwer gewinnt 92 % gegen leicht und 61 % gegen mittel, mittel 89 % gegen leicht.
-- **Als Nächstes:** Phase 2b (Kneipen-Tracking) oder Phase 4 (Accounts und Online-Räume). Beide brauchen den gemeinsamen Server.
+- **Phase 4 (Accounts und Online-Räume): gebaut, 29.12.2026, noch nicht mit Supabase verbunden.** Schema und Rechte in `supabase/migrations`, Spielserver in `packages/server` (würfelt, prüft, entfernt verdeckte Würfel), Oberfläche in `packages/web/src/online`. Die Tests laufen gegen ein echtes Postgres (PGlite) statt gegen Supabase. Einrichtung: [SUPABASE.md](SUPABASE.md).
+- **Offen für die Abnahme von Phase 4:** Projekt einrichten und auf zwei echten Geräten spielen. Nicht ohne Supabase prüfbar: die Anmeldung, die Echtzeit-Meldungen und die Edge Function `supabase/functions/play/index.ts`.
+- **Als Nächstes:** Abnahme von Phase 4, danach Phase 2b (Kneipen-Tracking) oder Phase 5 (Balatro-Look).
 
 ## Auf dem Handy spielen
 

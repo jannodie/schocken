@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 
 export type PresetId = keyof typeof PRESETS;
 
-const PRESET_TEXT: Record<PresetId, { title: string; text: string }> = {
+export const PRESET_TEXT: Record<PresetId, { title: string; text: string }> = {
   standard: { title: 'Standard', text: 'Reicht die Mitte nicht, bekommt der Verlierer nur den Rest.' },
   auffuellen: { title: 'Auffüllen', text: 'Reicht die Mitte nicht, zahlt der Gewinner die Differenz.' },
 };
@@ -88,20 +88,26 @@ export function Setup({ initialNames, initialLevels, initialPreset, onStart, onB
         </button>
       </section>
 
-      <fieldset>
-        <legend>Regelwerk</legend>
-        {(Object.keys(PRESET_TEXT) as PresetId[]).map((id) => (
-          <label key={id} className="preset">
-            <input type="radio" name="preset" checked={preset === id} onChange={() => setPreset(id)} />
-            <span><strong>{PRESET_TEXT[id].title}</strong>{PRESET_TEXT[id].text}</span>
-          </label>
-        ))}
-      </fieldset>
+      <PresetChoice value={preset} onChange={setPreset} />
 
       <div className="actions">
         <p className="error" role="alert">{error}</p>
         <button className="primary">Um den Beginn würfeln</button>
       </div>
     </form>
+  );
+}
+
+export function PresetChoice({ value, disabled, onChange }: { value: PresetId; disabled?: boolean; onChange: (id: PresetId) => void }) {
+  return (
+    <fieldset disabled={disabled}>
+      <legend>Regelwerk</legend>
+      {(Object.keys(PRESET_TEXT) as PresetId[]).map((id) => (
+        <label key={id} className="preset">
+          <input type="radio" name="preset" checked={value === id} onChange={() => onChange(id)} />
+          <span><strong>{PRESET_TEXT[id].title}</strong>{PRESET_TEXT[id].text}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

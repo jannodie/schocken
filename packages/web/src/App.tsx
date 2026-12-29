@@ -3,6 +3,9 @@ import { PRESETS } from '@schocken/engine';
 import { useRef, useState } from 'react';
 import { Home } from './Home.tsx';
 import { Menu } from './Menu.tsx';
+import { onlineReady } from './online/api.ts';
+import { pendingInvite, takeInvite } from './online/invite.ts';
+import { Online } from './online/Online.tsx';
 import { Opening } from './Opening.tsx';
 import { act, botStep, closeRecap, leaveOpening, newSession, toggleKeep } from './session.ts';
 import { Setup, type PresetId } from './Setup.tsx';
@@ -17,7 +20,7 @@ export function App() {
     preset: session?.game.config.gapRule === 'fill-up' ? 'auffuellen' : 'standard',
   }));
   // Jedes Öffnen beginnt im Hauptmenü. Eine gespeicherte Partie geht dort weiter.
-  const [view, setView] = useState<'home' | 'setup' | 'game'>('home');
+  const [view, setView] = useState<'home' | 'setup' | 'game' | 'online'>(() => (onlineReady && (takeInvite() || pendingInvite()) ? 'online' : 'home'));
   const menu = useRef<HTMLDialogElement>(null);
   // Solange das Menü offen ist, wartet auch der Computer.
   const [paused, setPaused] = useState(false);
@@ -29,11 +32,13 @@ export function App() {
   };
   const leave = (to: 'home' | 'setup') => { menu.current?.close(); setPaused(false); update(() => null); setView(to); };
 
+  if (view === 'online') return <Online onBack={() => setView('home')} />;
   if (view === 'setup') {
     return <Setup initialNames={last.names} initialLevels={last.levels} initialPreset={last.preset} onStart={start} onBack={() => setView('home')} />;
   }
   if (view === 'home' || !session) {
-    return <Home running={session?.game.loser === null ? session : null} onResume={() => setView('game')} onNew={() => setView('setup')} />;
+    return <Home running={session?.game.loser === null ? session : null} onResume={() => setView('game')} onNew={() => setView('setup')}
+      onOnline={onlineReady ? () => setView('online') : undefined} />;
   }
   if (session.screen === 'opening') {
     return <Opening session={session} onContinue={() => update((s) => s && leaveOpening(s))} />;

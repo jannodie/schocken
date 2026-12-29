@@ -5,3 +5,7 @@ coverage/
 .env*
 test-results/
 playwright-report/
+supabase/functions/play/server.gen.js
+supabase/.temp/
+supabase/.branches/
+!.env.example

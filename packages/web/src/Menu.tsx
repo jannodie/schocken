@@ -41,9 +41,16 @@ function worth(hand: Hand, config: Config, stage: Stage, isOwn: boolean): string
   return String(chipValue(hand, config));
 }
 
+const QUIT = {
+  label: 'Spiel abbrechen', title: 'Spiel wirklich abbrechen?',
+  text: 'Chips und Halbzeiten dieser Partie gehen verloren.', confirm: 'Ja, abbrechen',
+};
+
 /** Im Spiel mit `session`, im Hauptmenü ohne: Dann gibt es nichts abzubrechen. */
-export function Menu({ session, dialog, onQuit, onClose }: {
+export function Menu({ session, dialog, onQuit, onClose, quit = QUIT }: {
   session: Session | null; dialog: RefObject<HTMLDialogElement | null>; onQuit?: () => void; onClose?: () => void;
+  /** Texte zum Abbrechen; online verlässt man nur den Tisch. */
+  quit?: typeof QUIT;
 }) {
   const [quitting, setQuitting] = useState(false);
   const { config, stage } = session?.game ?? { config: PRESETS.standard, stage: 'half-1' as const };
@@ -54,10 +61,10 @@ export function Menu({ session, dialog, onQuit, onClose }: {
     <dialog ref={dialog} className={quitting ? 'menu is-quitting' : 'menu'} aria-labelledby="menu-title" onClose={() => { setQuitting(false); onClose?.(); }}>
       {quitting ? (
         <>
-          <h2 id="menu-title">Spiel wirklich abbrechen?</h2>
-          <p>Chips und Halbzeiten dieser Partie gehen verloren.</p>
+          <h2 id="menu-title">{quit.title}</h2>
+          <p>{quit.text}</p>
           <button className="primary" onClick={close}>Weiterspielen</button>
-          <button className="danger" onClick={onQuit}>Ja, abbrechen</button>
+          <button className="danger" onClick={onQuit}>{quit.confirm}</button>
         </>
       ) : (
         <>
@@ -81,7 +88,7 @@ export function Menu({ session, dialog, onQuit, onClose }: {
           <p>Jule, General und Straße zählen nur, wenn alle drei Würfel aus demselben Wurf stammen.</p>
           <div className="pair">
             <button className="primary" onClick={close}>{session ? 'Weiterspielen' : 'Schließen'}</button>
-            {onQuit && <button className="quiet" onClick={() => setQuitting(true)}>Spiel abbrechen</button>}
+            {onQuit && <button className="quiet" onClick={() => setQuitting(true)}>{quit.label}</button>}
           </div>
         </>
       )}
