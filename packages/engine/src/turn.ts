@@ -4,11 +4,20 @@ import { RuleError, type Dice, type Die, type DieIndex, type Rng } from './types
 type Flags = readonly [boolean, boolean, boolean];
 const NONE: Flags = [false, false, false];
 
+/** Ein einzelner Wurf, wie er gefallen ist. */
+export interface Throw {
+  readonly dice: Dice;
+  /** Würfel, die bei diesem Wurf schon beiseitelagen, also nicht im Becher waren. */
+  readonly aside: Flags;
+}
+
 /** Würfe eines Spielers innerhalb einer Runde. */
 export interface Turn {
   /** null, solange noch nicht gewürfelt wurde. */
   readonly dice: Dice | null;
   readonly throws: number;
+  /** Alle bisherigen Würfe, der jüngste zuletzt. Umdrehen ändert hier nichts. */
+  readonly history: readonly Throw[];
   /** Erlaubte Würfe, ggf. durch den Wurfstop des Startspielers begrenzt. */
   readonly maxThrows: number;
   readonly allowFlip: boolean;
@@ -33,6 +42,7 @@ export function createTurn(maxThrows: number, allowFlip: boolean): Turn {
   return {
     dice: null,
     throws: 0,
+    history: [],
     maxThrows,
     allowFlip,
     aside: NONE,
@@ -92,16 +102,28 @@ export function rollTurn(turn: Turn, keep: readonly DieIndex[], rng: Rng): Turn 
   }
 
   const throws = turn.throws + 1;
+  const rolled = mapDice<Die>((i) => (dice !== null && aside[i] ? dice[i] : rollDie(rng)));
   return {
     ...turn,
-    dice: mapDice<Die>((i) => (dice !== null && aside[i] ? dice[i] : rollDie(rng))),
+    dice: rolled,
     throws,
+    history: [...turn.history, { dice: rolled, aside }],
     aside,
     mustReroll: null,
     direct: !aside.some(Boolean),
     done: throws >= turn.maxThrows,
     covered: throws >= turn.maxThrows,
   };
+}
+
+/**
+ * Was der Tisch sieht: Alle Würfe liegen offen, nur der verdeckte letzte nicht.
+ * null steht für einen Würfel unter dem Becher.
+ */
+export function visibleDice(turn: Turn, revealed: boolean): readonly (Die | null)[] {
+  const { dice } = turn;
+  if (dice === null) return [];
+  return dice.map((d, i) => (!turn.covered || revealed || turn.aside[i] ? d : null));
 }
 
 /**

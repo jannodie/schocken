@@ -19,10 +19,12 @@ Gleiche Hand: weniger Würfe gewinnt, danach wer zuerst aufgedeckt hat.
 
 1. Alle würfeln gemeinsam den 1. Wurf.
 2. Reihum, beginnend beim Startspieler, macht jeder seinen 2. und 3. Wurf. Jedem stehen 3 Würfe zu, man darf auch früher stehen lassen.
-3. Alle Ergebnisse bleiben verdeckt stehen, bis jeder fertig ist. Das gilt auch bei Schock aus.
+3. Alle Ergebnisse bleiben stehen, bis jeder fertig ist. Das gilt auch bei Schock aus.
 4. Reihum wird aufgedeckt. Erst danach stehen Gewinner und Verlierer fest.
 
-**Verdeckter letzter Wurf:** Den letzten erlaubten Wurf sieht bis zur Aufdeckrunde niemand, auch nicht der Werfer selbst (von Jan am 29.12.2026 entschieden). Nach einem Wurfstop im 2. Wurf gilt das für den 2. Wurf der anderen. Beiseitegelegte Würfel bleiben sichtbar.
+**Offene Würfe:** Den 1. und 2. Wurf jedes Spielers sieht der ganze Tisch, ebenso, welche Würfel er beiseitelegt und welche er neu würfelt (von Jan am 29.12.2026 entschieden). Auch wer früher stehen lässt, liegt offen.
+
+**Verdeckter letzter Wurf:** Den letzten erlaubten Wurf sieht bis zur Aufdeckrunde niemand, auch nicht der Werfer selbst (von Jan am 29.12.2026 entschieden). Nach einem Wurfstop im 2. Wurf gilt das genauso für den 2. Wurf der anderen (von Jan bestätigt). Beiseitegelegte Würfel bleiben sichtbar.
 
 **Wurfstop:** Nur der Startspieler darf nach seinem 1. oder 2. Wurf den Wurfstop setzen. Er lässt damit stehen, und alle anderen haben in dieser Runde höchstens so viele Würfe wie er. Lässt er ohne Wurfstop stehen, behalten die anderen ihre 3 Würfe.
 
