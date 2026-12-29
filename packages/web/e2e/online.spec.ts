@@ -13,7 +13,7 @@ async function device(browser: Browser, viewport = { width: 375, height: 812 }) 
 
 async function signIn(page: Page, name: string) {
   await page.getByLabel('E-Mail').fill(`${name.replaceAll(' ', '')}-${test.info().workerIndex}-${test.info().testId}@example.test`);
-  await button(page, 'Link schicken').click();
+  await button(page, 'Code schicken').click();
   await page.getByLabel('Dein Name').fill(name);
   await button(page, 'Weiter').click();
 }
@@ -149,4 +149,19 @@ test('verschwindet jemand, spielt der Server nach 30 Sekunden für ihn weiter', 
   await ben.page.context().close();
   await expect(actionButtons(anna.page).first()).toBeVisible({ timeout: 70_000 });
   expect(anna.errors).toEqual([]);
+});
+
+test('Anmelden mit dem Code aus der Mail, ein falscher Code wird abgelehnt', async ({ browser }) => {
+  const { page } = await device(browser);
+  await page.goto('/');
+  await button(page, 'Online').click();
+  await page.getByLabel('E-Mail').fill(`code+${test.info().workerIndex}-${test.info().testId}@example.test`);
+  await button(page, 'Code schicken').click();
+  await expect(button(page, 'Anmelden')).toBeDisabled();
+  await page.getByLabel('Code').fill('999 999');
+  await button(page, 'Anmelden').click();
+  await expect(page.getByRole('alert')).toHaveText('Der Code stimmt nicht oder ist abgelaufen.');
+  await page.getByLabel('Code').fill('123456');
+  await button(page, 'Anmelden').click();
+  await expect(page.getByLabel('Dein Name')).toBeVisible();
 });

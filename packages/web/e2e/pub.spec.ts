@@ -86,7 +86,7 @@ async function device(browser: Browser, name: string, path = '/') {
   await page.goto(path);
   if (path === '/') await button(page, /^Online/).click();
   await page.getByLabel('E-Mail').fill(`${name}-${test.info().workerIndex}-${test.info().testId}@example.test`);
-  await button(page, 'Link schicken').click();
+  await button(page, 'Code schicken').click();
   await expect(page.getByLabel('Dein Name').or(page.getByRole('heading', { name: 'Deine Räume' }))).toBeVisible();
   if (await page.getByLabel('Dein Name').isVisible()) {
     await page.getByLabel('Dein Name').fill(name);
@@ -125,6 +125,11 @@ test('vier Geräte zeigen nach jeder Runde denselben Stand, auch nach einem Ger�
   expect(await same()).toEqual(['In der Mitte 9', 'Anna 0', 'Ben 4', 'Cem 0', 'Dana 0', 'Opa 0']);
   await note(anna, 'Anna', 'Schock aus', 'Ben');
   expect(await same()).toContain('Ben 0 HZ');
+  // Direkt nach dem Eintragen kommt derselbe Stand noch einmal vom Server. Das Fenster bleibt trotzdem offen.
+  await button(anna, 'Runde eintragen').click();
+  await anna.waitForTimeout(900);
+  await expect(anna.getByRole('dialog')).toBeVisible();
+  await anna.getByRole('dialog').getByRole('button', { name: 'Abbrechen' }).click();
   await note(anna, 'Ben', 'Schock aus', 'Cem');
   await same();
 

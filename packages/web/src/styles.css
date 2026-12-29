@@ -29,7 +29,9 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); }
+/* Platz für Uhr, Kamera und Home-Strich, wenn die App den ganzen Bildschirm hat */
+:root { --top-in: env(safe-area-inset-top); --left-in: env(safe-area-inset-left); --right-in: env(safe-area-inset-right); }
+body { margin: 0; padding: var(--top-in) var(--right-in) 0 var(--left-in); background: var(--bg); color: var(--text); overscroll-behavior: none; }
 .backdrop { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; image-rendering: pixelated; }
 /* Feine Zeilen wie auf einem Röhrenbildschirm */
 body::after {
@@ -46,7 +48,7 @@ p strong { color: var(--text); }
 
 .page, .table {
   display: flex; flex-direction: column; gap: var(--s4);
-  max-width: 560px; min-height: 100svh; margin: 0 auto;
+  max-width: 560px; min-height: calc(100svh - var(--top-in)); margin: 0 auto;
   padding: var(--s4) var(--s4) 0;
 }
 .page { gap: var(--s5); padding-top: var(--s5); }
@@ -59,7 +61,7 @@ button {
   /* Seitliche Schatten lassen die Ecken frei: Pixel-Rundung ohne Bild */
   box-shadow: -3px 0 var(--face), 3px 0 var(--face), 0 4px var(--under), inset 0 3px hsl(0 0% 100% / 0.14);
   font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer;
-  touch-action: manipulation; transition: translate 90ms var(--ease);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: translate 90ms var(--ease);
 }
 button:active:not(:disabled) { translate: 0 3px; box-shadow: -3px 0 var(--face), 3px 0 var(--face), 0 1px var(--under); }
 button:disabled { opacity: 0.5; cursor: default; }
@@ -408,14 +410,14 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
 .qr { width: min(100%, 260px); }
 
 /* Hauptmenü: Theke mit Wirt. --px ist die Größe eines Bildpunkts der Szene (BarScene.tsx) */
-.home { --px: 3px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100svh; min-height: 320px; overflow: hidden; }
+.home { --px: 3px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100svh; min-height: 320px; margin: calc(-1 * var(--top-in)) calc(-1 * var(--right-in)) 0 calc(-1 * var(--left-in)); overflow: hidden; }
 .bar-scene { position: absolute; top: 0; left: 0; height: 100%; image-rendering: pixelated; }
-.corner { position: absolute; z-index: 1; top: calc(var(--s3) + env(safe-area-inset-top)); min-height: 44px; padding: var(--s1) var(--s3); }
-.corner.is-left { left: var(--s3); }
-.corner.is-right { right: var(--s3); }
+.corner { position: absolute; z-index: 1; top: calc(var(--s3) + var(--top-in)); min-height: 44px; padding: var(--s1) var(--s3); }
+.corner.is-left { left: calc(var(--s3) + var(--left-in)); }
+.corner.is-right { right: calc(var(--s3) + var(--right-in)); }
 /* Kneipenschild, hängt an zwei Ketten von der Decke */
 .sign {
-  position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: calc(var(--px) * 4);
+  position: absolute; top: calc(68px + var(--top-in)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: calc(var(--px) * 4);
   padding: calc(var(--px) * 2) calc(var(--px) * 5); border: var(--px) solid hsl(24 40% 12%);
   background: var(--walnut) 0 0 / calc(var(--px) * 96); image-rendering: pixelated;
   box-shadow: inset 0 0 0 var(--px) var(--brass), 0 calc(var(--px) * 2) hsl(24 50% 6%);
@@ -426,7 +428,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
 .sign h1 { font-size: calc(var(--px) * 12); line-height: 1; text-transform: uppercase; color: var(--ivory); text-shadow: 0 var(--px) hsl(24 50% 8%); }
 .sign .mini-dice { gap: var(--px); min-height: 0; }
 .sign .die { width: calc(var(--px) * 7); }
-.home .actions { position: relative; width: min(100%, 720px); min-height: 0; margin: 0 auto; padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom)); background: none; grid-template-columns: minmax(0, 1fr); }
+.home .actions { position: relative; width: min(100% - var(--left-in) - var(--right-in), 720px); min-height: 0; margin: 0 auto; padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom)); background: none; grid-template-columns: minmax(0, 1fr); }
 .home .actions button { padding: var(--s2) var(--s1); line-height: 1.15; }
 .home .actions .name { font-weight: 400; }
 .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
@@ -436,7 +438,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
 .modes button:disabled { --face: hsl(160 14% 20%); opacity: 1; color: var(--muted); }
 
 /* Spielmenü: gerahmt wie der Tisch, die Hände als Leiter aus echten Würfeln */
-.menu { width: min(100% - 16px, 420px); max-width: none; max-height: calc(100svh - 16px); padding: var(--s4); border: 8px solid var(--wood); }
+.menu { width: min(100% - 16px, 420px); max-width: none; max-height: calc(100svh - 16px - 2 * var(--top-in)); padding: var(--s4); border: 8px solid var(--wood); }
 .menu header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding-right: var(--s2); }
 .menu p { font-size: 0.875rem; line-height: 1.35; }
 .menu.is-quitting { padding: var(--s5); }
@@ -505,7 +507,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
   .table {
     --seat: 124px; --seat-h: 72px; --die: 52px;
     display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 204px; gap: var(--s2) var(--s3);
-    max-width: 960px; padding-block: var(--s3) var(--s2);
+    max-width: 960px; padding-block: var(--s3) max(var(--s2), env(safe-area-inset-bottom));
   }
   .bar { grid-column: 2; }
   .ring { grid-area: 1 / 1 / 3 / 2; }
@@ -536,7 +538,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
   .menu { width: min(100% - 16px, 720px); gap: var(--s2); padding: var(--s3) var(--s4); }
   .ranks { grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: var(--s4); }
   .menu.is-quitting { width: min(100% - 16px, 420px); }
-  .sign { top: var(--s2); }
+  .sign { top: calc(var(--s2) + var(--top-in)); }
   .modes button { min-height: 52px; }
   .menu .pair { grid-auto-flow: column; }
   .stop-cup { width: 22svh; margin-bottom: 0; }

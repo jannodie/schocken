@@ -14,7 +14,15 @@ export function createDevApi(base: string): OnlineApi {
   return {
     logins: ['email'],
     onUser(listener) { listeners.add(listener); listener(user()); return () => listeners.delete(listener); },
-    async signIn(_login, email) { sessionStorage.setItem('dev-user', await post<string>('/login', { email })); tell(); },
+    // Adressen mit `code+` am Anfang warten auf den Code 123456, alle anderen sind sofort drin.
+    async signIn(_login, email) {
+      if (email?.startsWith('code+')) return;
+      sessionStorage.setItem('dev-user', await post<string>('/login', { email })); tell();
+    },
+    async enterCode(email, code) {
+      if (code !== '123456') throw new Error('Der Code stimmt nicht oder ist abgelaufen.');
+      sessionStorage.setItem('dev-user', await post<string>('/login', { email })); tell();
+    },
     async signOut() { sessionStorage.removeItem('dev-user'); tell(); },
     read: <T>(fn: string, args = {}) => post<T>('/read', { fn, args }),
     play: <T>(body: Record<string, unknown>) => post<T>('/play', body),

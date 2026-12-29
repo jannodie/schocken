@@ -14,4 +14,5 @@ export function takeInvite(): boolean {
 
 export const pendingInvite = () => localStorage.getItem(KEY);
 export const clearInvite = () => localStorage.removeItem(KEY);
-export const inviteLink = (code: string) => `${location.origin}/?raum=${code}`;
+/** In der Store-App ist `location` keine öffentliche Adresse, dort steht sie in VITE_APP_URL. */
+export const inviteLink = (code: string) => `${import.meta.env.VITE_APP_URL || location.origin}/?raum=${code}`;

@@ -1,0 +1,6 @@
+{
+  "appId": "de.schocken.app",
+  "appName": "Schocken",
+  "webDir": "../web/dist",
+  "backgroundColor": "#0c0705"
+}

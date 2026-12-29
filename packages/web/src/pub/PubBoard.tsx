@@ -22,6 +22,9 @@ interface Props {
   children?: ReactNode;
 }
 
+/** Nur der Inhalt zählt: Die Datenbank sortiert die Felder anders als die Antwort auf den eigenen Eintrag. */
+const roundsKey = ({ tally }: Pub) => tally.rounds.map((r) => [r.winner, r.loser, r.hand, r.schock, r.throws].join()).join(';');
+
 /** Der Stand einer Kneipen-Partie: Chips, Halbzeiten und alle Runden. */
 export function PubBoard({ pub, onChange, error = '', notice = '', end, quit, onQuit, onBack, children }: Props) {
   const { names, tally } = pub;
@@ -36,7 +39,7 @@ export function PubBoard({ pub, onChange, error = '', notice = '', end, quit, on
   const open = (index: number | null) => { setEditing({ index, pub }); entry.current?.showModal(); };
   // Hat sich der Stand geändert, während das Fenster offen ist, war der Eintrag schon erfolgreich
   // (auch wenn im Funkloch die Antwort fehlt) oder ein anderes Gerät war schneller. Sonst zählte die Runde doppelt.
-  const stale = editing !== null && JSON.stringify(editing.pub.tally) !== JSON.stringify(tally);
+  const stale = editing !== null && roundsKey(editing.pub) !== roundsKey(pub);
   useEffect(() => { if (stale) entry.current?.close(); }, [stale]);
   const change = async (step: PubChange) => {
     if (busy) return;

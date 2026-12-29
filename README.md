@@ -28,8 +28,10 @@ npm run compare     # Stärke der Computergegner messen
 - **Offen bei den Münzen:** Beträge und Preise sind ein erster Vorschlag. Der Münzstand gehört zum Gerät, nicht zum Account, und online sieht nur man selbst den eigenen Skin.
 - **Phase 2b (Kneipen-Tracking): gebaut, 29.12.2026.** Echte Würfel, die App führt Chips, Halbzeiten und Finale. Auf einem Gerät (`web/src/pub`) oder im Raum, dort trägt die Leitung ein und alle sehen denselben Stand. Gespeichert werden nur die eingetragenen Runden, `engine/src/tally.ts` rechnet den Stand daraus immer neu aus. So bleibt er auch nach Korrekturen richtig. Beitreten geht auch per QR-Code.
 - **Look:** Tischplatte aus Walnuss (`wood.ts`), Hauptmenü als Theke mit Wirt (`barScene.ts`), alles selbst gezeichnet.
-- **Als Nächstes:** Abnahme mit Freunden und mit Supabase (Phasen 2, 2b und 4), danach die Handy-App.
+- **Handy-App: begonnen, 29.12.2026.** Als Web-App installierbar (Icon, Vollbild, startet ohne Internet), Anleitung in [HANDY.md](HANDY.md). `src/sw.js` hält die Dateien bereit, `vite.config.ts` setzt beim Bauen die Liste ein. Das Icon zeichnet `npm run icons -w @schocken/web`, auch für die Store-Projekte.
+- **Store-Apps: vorbereitet, noch nie gebaut.** Capacitor-Projekte für iOS und Android in `packages/mobile`. Offen: Bau auf einem Mac bzw. mit Android Studio, Google- und Apple-Login in der App, Push-Nachrichten.
+- **Als Nächstes:** Abnahme mit Freunden und mit Supabase (Phasen 2, 2b und 4).
 
 ## Auf dem Handy spielen
 
-`npm run dev -- --host` starten und die angezeigte Netzwerk-Adresse auf dem Handy öffnen. Beide Geräte müssen im selben WLAN sein.
+Siehe [HANDY.md](HANDY.md).

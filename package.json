@@ -7,10 +7,11 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace @schocken/web --",
+    "handy": "npm run build && npm run preview --workspace @schocken/web -- --host",
     "build": "npm run build --workspace @schocken/web",
     "test": "npm test --workspaces --if-present",
     "e2e": "npm run e2e --workspace @schocken/web",
-    "typecheck": "npm run typecheck --workspaces",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "deploy:server": "npm run bundle -w @schocken/server && supabase db push && supabase functions deploy play --use-api",
     "compare": "npm run compare --workspace @schocken/ai --",
     "simulate": "npm run simulate --workspace @schocken/engine"

@@ -8,4 +8,9 @@ import { walnutTile } from './wood.ts';
 
 document.documentElement.style.setProperty('--walnut', walnutTile());
 
+// In der Store-App liegen alle Dateien schon auf dem Handy, dort braucht es das nicht.
+if (import.meta.env.PROD && !('Capacitor' in window) && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => { /* Dann eben nur mit Internet. */ });
+}
+
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

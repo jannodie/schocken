@@ -16,6 +16,10 @@ export function createSupabaseApi(url: string, key: string, logins: readonly Log
         : await client.auth.signInWithOAuth({ provider: login, options: { redirectTo: back } });
       if (error) throw new Error('Die Anmeldung hat nicht geklappt. Versuch es gleich noch einmal.');
     },
+    async enterCode(email, code) {
+      const { error } = await client.auth.verifyOtp({ email, token: code, type: 'email' });
+      if (error) throw new Error('Der Code stimmt nicht oder ist abgelaufen.');
+    },
     async signOut() { await client.auth.signOut({ scope: 'local' }); },
     async read<T>(fn: string, args?: Record<string, unknown>) {
       const { data, error } = await client.rpc(fn, args);

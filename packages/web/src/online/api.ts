@@ -23,8 +23,10 @@ export interface OnlineApi {
   readonly logins: readonly Login[];
   /** Meldet sofort und bei jeder Änderung, wer angemeldet ist. */
   onUser(listener: (user: string | null) => void): () => void;
-  /** Google und Apple leiten weiter, bei E-Mail kommt ein Link. */
+  /** Google und Apple leiten weiter, bei E-Mail kommt eine Mail mit Link und Code. */
   signIn(login: Login, email?: string): Promise<void>;
+  /** Code aus der Mail. Auf dem iPhone öffnet der Link Safari statt der App, der Code geht überall. */
+  enterCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
   /** Liest Daten mit den Rechten des Spielers. */
   read<T>(fn: string, args?: Record<string, unknown>): Promise<T>;

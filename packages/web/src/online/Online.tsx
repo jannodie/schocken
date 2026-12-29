@@ -64,6 +64,7 @@ function useTask() {
 function SignIn({ api, onBack }: { api: OnlineApi; onBack: () => void }) {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
   const { busy, error, run } = useTask();
   const go = (login: Login) => run(async () => { await api.signIn(login, email.trim()); if (login === 'email') setSent(true); });
   return (
@@ -73,12 +74,18 @@ function SignIn({ api, onBack }: { api: OnlineApi; onBack: () => void }) {
         {api.logins.includes('apple') && <button disabled={busy} onClick={() => go('apple')}>Mit Apple anmelden</button>}
       </section>
       {api.logins.includes('email') && (sent ? (
-        <p role="status">Wir haben dir einen Link an <strong>{email}</strong> geschickt. Öffne ihn auf diesem Gerät.</p>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void run(() => api.enterCode(email.trim(), code)); }}>
+          <p role="status">Wir haben dir eine Mail an <strong>{email}</strong> geschickt. Tipp den Code daraus hier ein.</p>
+          <label htmlFor="code">Code</label>
+          <input id="code" className="field" inputMode="numeric" autoComplete="one-time-code" required maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+          <button className="primary" disabled={busy || code.length < 6}>Anmelden</button>
+          <button type="button" className="quiet" onClick={() => { setSent(false); setCode(''); }}>Andere E-Mail</button>
+        </form>
       ) : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); void go('email'); }}>
           <label htmlFor="email">E-Mail</label>
           <input id="email" className="field" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="primary" disabled={busy}>Link schicken</button>
+          <button className="primary" disabled={busy}>Code schicken</button>
         </form>
       ))}
       <p className="error" role="alert">{error}</p>

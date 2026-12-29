@@ -15,10 +15,11 @@ Das Projekt braucht asymmetrische JWT Signing Keys, sonst lehnt der Spielserver 
 
 `packages/web/.env.example` nach `packages/web/.env.local` kopieren. Projektadresse und Publishable Key stehen im Dashboard unter Settings, API Keys. Der Secret Key gehört **nicht** in diese Datei.
 
-Unter Authentication, URL Configuration die Adresse der App eintragen, beim Entwickeln `http://localhost:5173`.
+Unter Authentication, URL Configuration die Adresse der App eintragen, beim Entwickeln `http://localhost:5173`, sonst deine `https`-Adresse aus [HANDY.md](HANDY.md).
 
 ## 3. Anmeldung
 
+- **Code in der Mail:** Unter Authentication, Emails in den Vorlagen „Magic Link“ und „Confirm signup“ den Platzhalter `{{ .Token }}` einfügen, z. B. `<p>Dein Code: {{ .Token }}</p>`. Ohne ihn steht nur ein Link in der Mail, und der öffnet auf dem iPhone Safari statt der App vom Home-Bildschirm.
 - **E-Mail:** Geht sofort, aber der eingebaute Versand schickt nur 2 Mails pro Stunde und nur an Mitglieder deines Supabase-Teams. Für Freunde braucht es einen eigenen Mail-Versand (Authentication, SMTP) oder Google.
 - **Google:** In der Google Cloud einen OAuth-Client vom Typ „Web application“ anlegen, als Redirect-Adresse `https://DEIN-PROJEKT.supabase.co/auth/v1/callback`. Client ID und Secret im Dashboard unter Authentication, Providers, Google eintragen.
 - **Apple:** Braucht einen Apple-Developer-Zugang. Das Secret muss alle 6 Monate erneuert werden.

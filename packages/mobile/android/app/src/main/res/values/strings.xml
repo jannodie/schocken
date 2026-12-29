@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Schocken</string>
+    <string name="title_activity_main">Schocken</string>
+    <string name="package_name">de.schocken.app</string>
+    <string name="custom_url_scheme">de.schocken.app</string>
+</resources>
