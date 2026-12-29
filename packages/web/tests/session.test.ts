@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { openHand, RANKS } from '../src/Menu.tsx';
-import { act, closeRecap, leaveOpening, newSession, toggleKeep, type Recap, type Session } from '../src/session.ts';
+import { act, botStep, botToAct, closeRecap, leaveOpening, newSession, toggleKeep, type Recap, type Session } from '../src/session.ts';
 import { Table } from '../src/Table.tsx';
 import { chipText, handName, handWorth, recapText } from '../src/text.ts';
 
@@ -55,6 +55,55 @@ describe('Tischansicht', () => {
     expect(watching).not.toContain('aria-pressed');
     expect(watching).toContain('<span>beiseite</span>');
     expect(watching).toContain(`${s.names[player]} ist am Zug`);
+  });
+});
+
+describe('Computergegner', () => {
+  const start = (seed: number) => {
+    const rng = createRng(seed);
+    return { rng, session: leaveOpening(newSession(['Anna', 'Bot', 'Cem'], {}, rng, [null, 'schwer', 'leicht'])) };
+  };
+
+  it('zieht nur für seine Plätze und bekommt keine Knöpfe', () => {
+    const { rng, session } = start(1);
+    expect(session.bots).toEqual({ p2: 'schwer', p3: 'leicht' });
+    let s = session;
+    for (let i = 0; i < 400 && s.game.loser === null; i++) {
+      const player = playerToAct(s.game)!;
+      expect(botToAct(s)).toBe(s.recap === null && player !== 'p1');
+      if (s.recap) { s = closeRecap(s); continue; }
+      if (!botToAct(s)) {
+        expect(botStep(s, rng)).toBe(s);
+        s = act(s, s.game.half.round.phase === 'first-roll' ? { type: 'roll-all' } : s.game.half.round.phase === 'reveal' ? { type: 'reveal' } : { type: 'stay' }, rng);
+        continue;
+      }
+      const html = renderToStaticMarkup(createElement(Table, {
+        session: s, onAct() {}, onToggle() {}, onCloseRecap() {}, onMenu() {}, onNewSetup() {},
+      }));
+      expect(html).toContain(`${s.names[player]} ist am Zug`);
+      expect(html).not.toContain('Stehen lassen');
+      s = botStep(s, rng);
+    }
+  });
+
+  it('zeigt erst die Auswahl und würfelt dann genau die übrigen Würfel', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const { rng, session } = start(seed);
+      let s = session;
+      for (let i = 0; i < 40 && botToAct(s); i++) {
+        const next = botStep(s, rng);
+        if (next.keep.length > 0) {
+          seen++;
+          expect(next.game).toBe(s.game);
+          const position = next.game.half.round.current;
+          const after = botStep(next, rng).game.half.round.turns[position]!;
+          for (const die of next.keep) expect(after.aside[die]).toBe(true);
+        }
+        s = next;
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
   });
 });
 

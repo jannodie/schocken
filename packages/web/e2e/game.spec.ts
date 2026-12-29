@@ -304,3 +304,63 @@ for (const [width, height] of [[320, 568], [375, 812], [667, 375], [1280, 800]] 
     expect(title.x + title.width).toBeLessThanOrEqual(width);
   });
 }
+
+test('gegen zwei Computer läuft eine Partie bis zum Ende', async ({ page }) => {
+  await page.addInitScript(() => {
+    const real = performance.now.bind(performance);
+    performance.now = () => real() * 1000;
+    const timeout = window.setTimeout.bind(window);
+    window.setTimeout = ((fn: () => void, ms = 0) => timeout(fn, ms / 100)) as typeof window.setTimeout;
+  });
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await button(page, 'Neues Spiel').click();
+  for (const i of [1, 2, 3]) await page.getByLabel(`Wer spielt auf Platz ${i}`).selectOption('mittel');
+  await button(page, 'Um den Beginn würfeln').click();
+  await expect(page.getByRole('alert')).toHaveText('Mindestens ein Mensch muss mitspielen.');
+  await page.getByLabel('Wer spielt auf Platz 1').selectOption('');
+  await page.getByLabel('Name von Spieler 1').fill('Anna');
+  await page.getByLabel('Wer spielt auf Platz 3').selectOption('schwer');
+  await button(page, 'Um den Beginn würfeln').click();
+  await button(page, '1. Halbzeit starten').click();
+  const end = button(page, 'Nochmal spielen');
+  const mine = page.locator('.actions button:enabled').first();
+  for (let i = 0; i < 1500 && !(await end.isVisible()); i++) {
+    await mine.waitFor();
+    if (await end.isVisible()) break;
+    // Eigene Züge gibt es nur, wenn Anna in der Mitte steht.
+    if (await page.locator('.actions').getByText('Stehen lassen').isVisible()) {
+      await expect(page.locator('.stage h2')).toHaveText('Anna');
+    }
+    await mine.click();
+  }
+  await expect(page.getByRole('heading', { name: /verliert das Spiel/ })).toBeVisible();
+  await expect(page.locator('.seat .name').nth(1)).toHaveText('Computer 2');
+  expect(errors).toEqual([]);
+});
+
+test('der Computer wartet, solange das Menü offen ist', async ({ page }) => {
+  // Seed so gewählt, dass der Computer beginnt.
+  let seed = 1;
+  const start = (n: number) => leaveOpening(newSession(['Anna', 'Robo'], {}, createRng(n), [null, 'mittel']));
+  while (start(seed).game.half.starter !== 'p2') seed++;
+  await page.addInitScript((s) => localStorage.setItem('schocken.session.v2', s), JSON.stringify(start(seed)));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await button(page, 'Weiterspielen').click();
+  await expect(page.getByText('Robo ist am Zug')).toBeVisible();
+  await button(page, 'Menü').click();
+  await page.waitForTimeout(1600);
+  await expect(page.locator('.stage h2')).toHaveText('Robo beginnt die Runde');
+  await button(page, 'Weiterspielen').click();
+  await expect(page.getByText(/von 3 Würfen/)).toBeVisible();
+});
+
+test('Namensliste passt mit Computergegnern auf ein schmales Handy', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await button(page, 'Neues Spiel').click();
+  await page.getByLabel('Wer spielt auf Platz 2').selectOption('schwer');
+  await expectNoSidewaysScroll(page);
+  await page.screenshot({ path: 'test-results/setup-320.png' });
+});

@@ -9,6 +9,7 @@ npm test            # Regeltests, Simulation mit 10.000 Partien, Ablauf der Ober
 npm run e2e         # Browser-Tests, brauchen Microsoft Edge
 npm run typecheck
 npm run simulate    # Simulation mit Statistik
+npm run compare     # Stärke der Computergegner messen
 ```
 
 ## Stand
@@ -19,7 +20,9 @@ npm run simulate    # Simulation mit Statistik
 - **Hauptmenü: fertig, 29.12.2026.** Jedes Öffnen beginnt dort (`Home.tsx`). Eine laufende Partie bleibt gespeichert und geht mit „Weiterspielen“ weiter. Der Balatro-Look kommt erst in Phase 5.
 - **Spieltisch: umgebaut, 29.12.2026.** Alle sitzen am Tischrand, der Spieler am Zug ist groß in der Mitte. `Table` nimmt optional `viewer` entgegen: Wer nicht am Zug ist, sieht dann alles, aber keine Knöpfe. Im lokalen Modus bleibt es leer, gebraucht wird es ab Phase 4. Der Wurfstop läuft als Overlay über den ganzen Bildschirm (`StopCall.tsx`), und im Handy-Querformat stehen die Knöpfe rechts neben dem Tisch.
 - **Offen für die Abnahme von Phase 2:** eine komplette Partie mit Freunden.
-- **Als Nächstes:** Phase 2b (Kneipen-Tracking) oder Phase 3 (Computergegner).
+- **Phase 3 (Computergegner): fertig, 29.12.2026.** Code in `packages/ai`. Einstieg: `chooseAction(game, level, rng)`. „leicht“ spielt oft nach Gefühl, „mittel“ nach Faustregeln, „schwer“ rechnet alle Würfe exakt durch. Der Computer sieht nur, was offen am Tisch liegt (`view.ts`), und die Engine prüft jeden Zug. Bei „Neues Spiel“ lässt sich jeder Platz auf Mensch oder Computer stellen.
+- **Gemessen, je 1.000 Partien zu zweit:** schwer gewinnt 92 % gegen leicht und 61 % gegen mittel, mittel 89 % gegen leicht.
+- **Als Nächstes:** Phase 2b (Kneipen-Tracking) oder Phase 4 (Accounts und Online-Räume). Beide brauchen den gemeinsamen Server.
 
 ## Auf dem Handy spielen
 

@@ -11,6 +11,7 @@
     "test": "npm test --workspaces",
     "e2e": "npm run e2e --workspace @schocken/web",
     "typecheck": "npm run typecheck --workspaces",
+    "compare": "npm run compare --workspace @schocken/ai --",
     "simulate": "npm run simulate --workspace @schocken/engine"
   },
   "devDependencies": {

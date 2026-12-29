@@ -42,8 +42,8 @@ function worth(hand: Hand, config: Config, stage: Stage, isOwn: boolean): string
 }
 
 /** Im Spiel mit `session`, im Hauptmenü ohne: Dann gibt es nichts abzubrechen. */
-export function Menu({ session, dialog, onQuit }: {
-  session: Session | null; dialog: RefObject<HTMLDialogElement | null>; onQuit?: () => void;
+export function Menu({ session, dialog, onQuit, onClose }: {
+  session: Session | null; dialog: RefObject<HTMLDialogElement | null>; onQuit?: () => void; onClose?: () => void;
 }) {
   const [quitting, setQuitting] = useState(false);
   const { config, stage } = session?.game ?? { config: PRESETS.standard, stage: 'half-1' as const };
@@ -51,7 +51,7 @@ export function Menu({ session, dialog, onQuit }: {
   const close = () => dialog.current?.close();
 
   return (
-    <dialog ref={dialog} className={quitting ? 'menu is-quitting' : 'menu'} aria-labelledby="menu-title" onClose={() => setQuitting(false)}>
+    <dialog ref={dialog} className={quitting ? 'menu is-quitting' : 'menu'} aria-labelledby="menu-title" onClose={() => { setQuitting(false); onClose?.(); }}>
       {quitting ? (
         <>
           <h2 id="menu-title">Spiel wirklich abbrechen?</h2>

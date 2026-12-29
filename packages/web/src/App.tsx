@@ -1,32 +1,36 @@
+import type { Level } from '@schocken/ai';
 import { PRESETS } from '@schocken/engine';
 import { useRef, useState } from 'react';
 import { Home } from './Home.tsx';
 import { Menu } from './Menu.tsx';
 import { Opening } from './Opening.tsx';
-import { act, closeRecap, leaveOpening, newSession, toggleKeep } from './session.ts';
+import { act, botStep, closeRecap, leaveOpening, newSession, toggleKeep } from './session.ts';
 import { Setup, type PresetId } from './Setup.tsx';
 import { Table } from './Table.tsx';
 import { deviceRng, useSession } from './useSession.ts';
 
 export function App() {
   const { session, update, toggle } = useSession();
-  const [last, setLast] = useState<{ names: readonly string[]; preset: PresetId }>(() => ({
+  const [last, setLast] = useState<{ names: readonly string[]; levels: readonly (Level | null)[]; preset: PresetId }>(() => ({
     names: session ? Object.values(session.names) : ['', '', ''],
+    levels: session ? Object.keys(session.names).map((id) => session.bots[id] ?? null) : [],
     preset: session?.game.config.gapRule === 'fill-up' ? 'auffuellen' : 'standard',
   }));
   // Jedes Öffnen beginnt im Hauptmenü. Eine gespeicherte Partie geht dort weiter.
   const [view, setView] = useState<'home' | 'setup' | 'game'>('home');
   const menu = useRef<HTMLDialogElement>(null);
+  // Solange das Menü offen ist, wartet auch der Computer.
+  const [paused, setPaused] = useState(false);
 
-  const start = (names: readonly string[], preset: PresetId) => {
-    setLast({ names, preset });
-    update(() => newSession(names, PRESETS[preset], deviceRng));
+  const start = (names: readonly string[], levels: readonly (Level | null)[], preset: PresetId) => {
+    setLast({ names, levels, preset });
+    update(() => newSession(names, PRESETS[preset], deviceRng, levels));
     setView('game');
   };
-  const leave = (to: 'home' | 'setup') => { menu.current?.close(); update(() => null); setView(to); };
+  const leave = (to: 'home' | 'setup') => { menu.current?.close(); setPaused(false); update(() => null); setView(to); };
 
   if (view === 'setup') {
-    return <Setup initialNames={last.names} initialPreset={last.preset} onStart={start} onBack={() => setView('home')} />;
+    return <Setup initialNames={last.names} initialLevels={last.levels} initialPreset={last.preset} onStart={start} onBack={() => setView('home')} />;
   }
   if (view === 'home' || !session) {
     return <Home running={session?.game.loser === null ? session : null} onResume={() => setView('game')} onNew={() => setView('setup')} />;
@@ -36,13 +40,14 @@ export function App() {
   }
   return (
     <>
-      <Table session={session}
+      <Table session={session} paused={paused}
+        onBot={() => update((s) => s && botStep(s, deviceRng))}
         onAct={(action) => update((s) => s && act(s, action, deviceRng))}
         onToggle={(die) => toggle((s) => s && toggleKeep(s, die))}
-        onCloseRecap={() => (session.game.loser ? start(last.names, last.preset) : update((s) => s && closeRecap(s)))}
-        onMenu={() => menu.current?.showModal()}
+        onCloseRecap={() => (session.game.loser ? start(last.names, last.levels, last.preset) : update((s) => s && closeRecap(s)))}
+        onMenu={() => { menu.current?.showModal(); setPaused(true); }}
         onNewSetup={() => leave('setup')} />
-      <Menu session={session} dialog={menu} onQuit={() => leave('home')} />
+      <Menu session={session} dialog={menu} onQuit={() => leave('home')} onClose={() => setPaused(false)} />
     </>
   );
 }

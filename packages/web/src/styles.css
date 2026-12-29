@@ -64,13 +64,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 .setup-head .quiet { margin-right: calc(var(--s4) * -1); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--s3); color: var(--muted); }
 .section-head h2, legend { color: var(--text); }
-.name-list { display: grid; gap: var(--s2); }
+.name-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 .name-list li { display: flex; gap: var(--s1); }
-.name-list input {
-  flex: 1; min-width: 0; min-height: 48px; padding: 0 var(--s3);
+.name-list input, .name-list select {
+  flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 var(--s3);
   border: 1px solid var(--line); border-radius: var(--radius);
   background: var(--surface); color: var(--text); font: inherit;
 }
+.name-list select { flex: 0 0 104px; padding: 0 var(--s2); cursor: pointer; }
+.name-list select :is(option, optgroup) { background: var(--surface); color: var(--text); }
+.name-list .remove { flex: none; width: 44px; padding: 0; font-size: 1.5rem; }
 .name-list input::placeholder { color: var(--muted); }
 fieldset { display: grid; gap: var(--s2); margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }

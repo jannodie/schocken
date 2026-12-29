@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@schocken/ai": "*",
     "@schocken/engine": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

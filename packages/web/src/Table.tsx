@@ -5,18 +5,24 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Cup, DieFace, HalfChip } from './Dice.tsx';
 import { layout, Seats } from './Seats.tsx';
-import type { Session } from './session.ts';
+import { botToAct, type Session } from './session.ts';
 import { StopCall, STOP_MS } from './StopCall.tsx';
 import { chipText, handName, handWorth, recapText, STAGE_NAME, throwCount } from './text.ts';
 
 /** So lange bleibt ein Spieler nach seinem letzten Wurf bzw. dem Aufdecken in der Mitte. */
 const HOLD_THROW_MS = 1200;
 const HOLD_REVEAL_MS = 1700;
+/** Bedenkzeit des Computers je Schritt, damit man ihm zusehen kann. Länger als der Schutz vor Doppeltippen. */
+const BOT_MS = 1100;
 
 interface Props {
   session: Session;
   /** Wer auf dieses Gerät schaut. Ohne Angabe teilen sich alle ein Gerät. */
   viewer?: PlayerId;
+  /** Hält den Computer an, z. B. solange das Menü offen ist. */
+  paused?: boolean;
+  /** Lässt den Computer seinen nächsten Schritt machen. */
+  onBot?: () => void;
   onAct: (action: Action) => void;
   onToggle: (die: DieIndex) => void;
   onCloseRecap: () => void;
@@ -57,6 +63,16 @@ export function Table(props: Props) {
   const { shown, holding, skip } = useSpotlight(next, HOLD_MS[event?.type ?? 'rolled']);
   const { calling, end } = useStopCall(event);
 
+  const bot = botToAct(session);
+  const thinking = bot && !holding && !calling && !props.paused;
+  const botMove = useRef(props.onBot);
+  useEffect(() => { botMove.current = props.onBot; });
+  useEffect(() => {
+    if (!thinking) return;
+    const timer = setTimeout(() => botMove.current?.(), BOT_MS);
+    return () => clearTimeout(timer);
+  }, [thinking, session]);
+
   // Beim Ende eines Abschnitts steht die Engine schon im nächsten.
   const half = recap?.stageLoser ? game.finished.at(-1)! : game.half;
   const { players } = half;
@@ -64,7 +80,7 @@ export function Table(props: Props) {
   const result = recap && !holding ? recap.result : null;
   const chips = recap ? (result ? recap.chips : recap.chipsBefore) : half.chips;
   const open = recap ? round.order : round.revealed.map((r) => r.player);
-  const mine = !holding && (viewer === undefined || viewer === shown);
+  const mine = !holding && !bot && (viewer === undefined || viewer === shown);
 
   const ring = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLElement>(null);

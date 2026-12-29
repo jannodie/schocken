@@ -11,7 +11,7 @@ export const deviceRng: Rng = () => crypto.getRandomValues(new Uint32Array(1))[0
 function load(): Session | null {
   try {
     const session = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Session | null;
-    return session?.game?.half?.round && session.names && session.keep ? session : null;
+    return session?.game?.half?.round && session.names && session.keep ? { ...session, bots: session.bots ?? {} } : null;
   } catch {
     return null;
   }

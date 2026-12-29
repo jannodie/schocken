@@ -1,3 +1,4 @@
+import { chooseAction, type Level } from '@schocken/ai';
 import {
   createGame, play, playerToAct,
   type Action, type Chips, type Config, type DieIndex, type Game, type PlayerId, type Rng, type Round,
@@ -20,6 +21,8 @@ export type TableEvent = 'rolled' | 'revealed' | 'stopped';
 /** Eine Partie an einem Gerät: Spielstand plus das, was gerade gezeigt wird. */
 export interface Session {
   readonly names: Readonly<Record<PlayerId, string>>;
+  /** Vom Computer gespielte Plätze mit ihrer Stufe. Wer fehlt, ist ein Mensch. */
+  readonly bots: Readonly<Record<PlayerId, Level>>;
   readonly game: Game;
   readonly screen: 'opening' | 'table';
   /** Würfel, die der Spieler am Zug beiseitelegen will. Der ganze Tisch sieht die Auswahl. */
@@ -29,10 +32,14 @@ export interface Session {
   readonly recap: Recap | null;
 }
 
-export function newSession(names: readonly string[], config: Partial<Config>, rng: Rng): Session {
+/** `levels` steht in der Reihenfolge der Namen; null ist ein Mensch. */
+export function newSession(
+  names: readonly string[], config: Partial<Config>, rng: Rng, levels: readonly (Level | null)[] = [],
+): Session {
   const entries = names.map((name, i) => [`p${i + 1}`, name] as const);
   return {
     names: Object.fromEntries(entries),
+    bots: Object.fromEntries(entries.flatMap(([id], i) => (levels[i] ? [[id, levels[i]]] : []))),
     game: createGame(entries.map(([id]) => id), rng, config),
     screen: 'opening',
     keep: [],
@@ -86,4 +93,24 @@ export function act(session: Session, action: Action, rng: Rng): Session {
     };
   }
   return next;
+}
+
+/** Ist gerade der Computer am Zug? */
+export function botToAct(session: Session): boolean {
+  const player = playerToAct(session.game);
+  return session.recap === null && player !== null && player in session.bots;
+}
+
+/**
+ * Nächster Schritt des Computers. Was er beiseitelegt, wählt er zuerst sichtbar
+ * aus und würfelt erst im Schritt danach, damit der Tisch folgen kann.
+ */
+export function botStep(session: Session, rng: Rng): Session {
+  const player = playerToAct(session.game);
+  if (player === null || !botToAct(session)) return session;
+  if (session.keep.length > 0) return act(session, { type: 'roll', keep: session.keep }, rng);
+  const action = chooseAction(session.game, session.bots[player]!, rng);
+  return action.type === 'roll' && action.keep?.length
+    ? { ...session, event: null, keep: action.keep }
+    : act(session, action, rng);
 }
