@@ -1,10 +1,14 @@
-import { chipValue, type Config, type Hand, type PlayerId, type Stage } from '@schocken/engine';
+import { chipValue, type ChipMove, type Config, type Hand, type HandKind, type PlayerId, type Stage } from '@schocken/engine';
 import type { Recap, Session } from './session.ts';
 
 export const STAGE_NAME: Record<Stage, string> = {
   'half-1': '1. Halbzeit',
   'half-2': '2. Halbzeit',
   final: 'Finale',
+};
+
+export const HAND_NAME: Record<HandKind, string> = {
+  'schock-aus': 'Schock aus', jule: 'Jule', schock: 'Schock', general: 'General', strasse: 'Straße', hausnummer: 'Hausnummer',
 };
 
 export function handName(hand: Hand): string {
@@ -28,7 +32,9 @@ export function handWorth(hand: Hand, config: Config, stage: Stage): string {
 }
 
 /** Wohin die Chips gewandert sind. */
-export function chipText({ result, stage }: Recap, names: Session['names']): string {
+export function chipText(
+  { result, stage }: { stage: Stage; result: ChipMove & { winner: PlayerId; loser: PlayerId } }, names: Session['names'],
+): string {
   const winner = names[result.winner];
   const loser = names[result.loser];
   if (result.schockAus) {

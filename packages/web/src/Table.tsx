@@ -139,7 +139,7 @@ export function Table(props: Props) {
         <button className="quiet" onClick={onMenu}>Menü</button>
       </header>
       <div className={`ring${calling || (event?.type === 'revealed' && round.revealed.at(-1)?.hand.kind === 'schock-aus') ? ' is-hit' : ''}`} ref={ring} style={ringStyle}>
-        <div className="felt" />
+        <div className="tabletop" />
         <Seats session={session} players={players} round={round} chips={chips} open={open} shown={shown}
           chipsBefore={result ? recap!.chipsBefore : undefined} loser={result?.loser} winner={result?.winner} />
         <p className="pot"><span key={chips.pot} className="chips">{chips.pot}</span> in der Mitte</p>

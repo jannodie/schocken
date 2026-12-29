@@ -8,7 +8,7 @@ const settle = (page: Page) => page.waitForTimeout(360);
 
 async function startGame(page: Page, names: string[]) {
   await page.goto('/');
-  await button(page, 'Neues Spiel').click();
+  await button(page, 'Lokal').click();
   for (let i = 3; i < names.length; i++) await button(page, 'Spieler hinzufügen').click();
   for (let i = 3; i > names.length; i--) await button(page, `Spieler ${i} entfernen`).click();
   for (const [i, name] of names.entries()) await page.getByLabel(`Name von Spieler ${i + 1}`, { exact: true }).fill(name);
@@ -159,7 +159,7 @@ test('passt mit zehn langen Namen auf ein schmales Handy', async ({ page }) => {
 
 test('doppelte Namen werden abgelehnt', async ({ page }) => {
   await page.goto('/');
-  await button(page, 'Neues Spiel').click();
+  await button(page, 'Lokal').click();
   await page.getByLabel('Name von Spieler 1').fill('Anna');
   await page.getByLabel('Name von Spieler 2').fill('anna ');
   await button(page, 'Um den Beginn würfeln').click();
@@ -209,7 +209,7 @@ test('Abbrechen fragt erst nach', async ({ page }) => {
   await button(page, 'Spiel abbrechen').click();
   await button(page, 'Ja, abbrechen').click();
   // Zurück im Hauptmenü, und die Partie ist wirklich weg.
-  await expect(button(page, 'Neues Spiel')).toBeVisible();
+  await expect(button(page, 'Lokal')).toBeVisible();
   await expect(button(page, 'Weiterspielen')).toHaveCount(0);
 });
 
@@ -282,7 +282,7 @@ test('Hauptmenü führt zur laufenden Partie zurück und verliert sie nicht', as
   await page.reload();
   await expect(button(page, 'Weiterspielen')).toContainText('1. Halbzeit, Runde 1: Anna, Ben');
   // Wer nur nachsieht und zurückgeht, behält die Partie. Die Namen stehen schon da.
-  await button(page, 'Neues Spiel').click();
+  await button(page, 'Lokal').click();
   await expect(page.getByLabel('Name von Spieler 1')).toHaveValue('Anna');
   await button(page, 'Zurück').click();
   await button(page, 'Weiterspielen').click();
@@ -296,7 +296,7 @@ for (const [width, height] of [[320, 568], [375, 812], [667, 375], [1280, 800]] 
     await page.addInitScript((s) => localStorage.setItem('schocken.session.v2', s),
       JSON.stringify(secondHalf(Array.from({ length: 10 }, (_, i) => `Maximilianus W${i}`))));
     await page.goto('/');
-    for (const name of ['Weiterspielen', 'Neues Spiel', 'Hände']) await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+    for (const name of ['Weiterspielen', 'Online', 'Lokal', 'Kneipe', 'Shop', 'Hände']) await expect(button(page, name)).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
     await expectNoSidewaysScroll(page);
     const title = (await page.getByRole('heading', { name: 'Schocken' }).boundingBox())!;
@@ -314,7 +314,7 @@ test('gegen zwei Computer läuft eine Partie bis zum Ende', async ({ page }) => 
   });
   const errors = collectErrors(page);
   await page.goto('/');
-  await button(page, 'Neues Spiel').click();
+  await button(page, 'Lokal').click();
   for (const i of [1, 2, 3]) await page.getByLabel(`Wer spielt auf Platz ${i}`).selectOption('mittel');
   await button(page, 'Um den Beginn würfeln').click();
   await expect(page.getByRole('alert')).toHaveText('Mindestens ein Mensch muss mitspielen.');
@@ -365,7 +365,7 @@ test('der Computer wartet, solange das Menü offen ist', async ({ page }) => {
 test('Namensliste passt mit Computergegnern auf ein schmales Handy', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/');
-  await button(page, 'Neues Spiel').click();
+  await button(page, 'Lokal').click();
   await page.getByLabel('Wer spielt auf Platz 2').selectOption('schwer');
   await expectNoSidewaysScroll(page);
   await page.screenshot({ path: 'test-results/setup-320.png' });

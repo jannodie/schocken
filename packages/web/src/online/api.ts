@@ -1,16 +1,20 @@
-import type { Session } from '../session.ts';
+import type { Pub, Session } from '../session.ts';
 import type { PresetId } from '../Setup.tsx';
 
 export type Login = 'google' | 'apple' | 'email';
 
 export interface RoomInfo { id: string; name: string; members: number; running: boolean }
 
-export interface OnlineGame { id: string; version: number; status: 'running' | 'finished'; view: Session }
+interface GameInfo { id: string; version: number; status: 'running' | 'finished' }
+/** Online gewürfelt. */
+export interface OnlineGame extends GameInfo { kind: 'dice'; view: Session }
+/** Kneipe: echte Würfel, geteilt wird nur der Stand. */
+export interface PubGame extends GameInfo { kind: 'pub'; view: Pub }
 
 export interface Room {
   id: string; name: string; code: string; host: string | null; preset: PresetId;
   members: { id: string; name: string }[];
-  game: OnlineGame | null;
+  game: OnlineGame | PubGame | null;
   table: { id: string; name: string; played: number; lost: number }[];
 }
 

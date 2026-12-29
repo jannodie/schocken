@@ -1,6 +1,6 @@
-import { playerToAct } from '@schocken/engine';
+import { playerToAct, tallyState } from '@schocken/engine';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { OnlineApi, OnlineGame, Room } from './api.ts';
+import type { OnlineApi, OnlineGame, PubGame, Room } from './api.ts';
 
 /** Lebenszeichen an den Server. Nach 30 Sekunden ohne spielt er für einen weiter. */
 const TOUCH_MS = 10_000;
@@ -10,7 +10,7 @@ const REFRESH_MS = 15_000;
 const AWAY_MS = 30_000;
 const NUDGE_MS = 5_000;
 
-const newer = (a: OnlineGame | null, b: OnlineGame | null) => a !== null && a.id === b?.id && a.version > b.version;
+const newer = (a: Room['game'], b: Room['game']) => a !== null && a.id === b?.id && a.version > b.version;
 
 /** Hält den Raum aktuell. `undefined`: lädt noch, `null`: kein Zutritt. */
 export function useRoom(api: OnlineApi, id: string, user: string) {
@@ -49,15 +49,18 @@ export function useRoom(api: OnlineApi, id: string, user: string) {
   }, [api, id, refresh]);
 
   /** Übernimmt die Antwort auf den eigenen Zug sofort, ohne auf die Echtzeit-Meldung zu warten. */
-  const apply = useCallback((game: string, version: number, view: OnlineGame['view']) => {
-    setRoom((now) => (now?.game?.id === game && version > now.game.version
-      ? { ...now, game: { id: game, version, view, status: view.game.loser === null ? 'running' : 'finished' } } : now));
+  const apply = useCallback((id: string, version: number, view: OnlineGame['view'] | PubGame['view']) => {
+    setRoom((now) => {
+      if (now?.game?.id !== id || version <= now.game.version) return now;
+      const loser = 'tally' in view ? tallyState(view.tally).loser : view.game.loser;
+      return { ...now, game: { ...now.game, version, view, status: loser === null ? 'running' : 'finished' } as NonNullable<Room['game']> };
+    });
   }, []);
 
   // Wer abwesend ist, hält die anderen nicht auf. Ob das stimmt, prüft der Server.
   const game = room?.game;
   const away = useRef(new Set<string>());
-  const waitingFor = game?.status === 'running' ? playerToAct(game.view.game) : null;
+  const waitingFor = game?.kind === 'dice' && game.status === 'running' ? playerToAct(game.view.game) : null;
   useEffect(() => {
     if (!game || waitingFor === null || waitingFor === user) return;
     let timer = setTimeout(async function nudge() {

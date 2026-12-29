@@ -6,6 +6,7 @@ import { Menu } from './Menu.tsx';
 import { onlineReady } from './online/api.ts';
 import { pendingInvite, takeInvite } from './online/invite.ts';
 import { Online } from './online/Online.tsx';
+import { LocalPub, pubRunning } from './pub/LocalPub.tsx';
 import { Opening } from './Opening.tsx';
 import { act, botStep, closeRecap, leaveOpening, newSession, toggleKeep } from './session.ts';
 import { Backdrop } from './Backdrop.tsx';
@@ -29,7 +30,7 @@ function Screens() {
     preset: session?.game.config.gapRule === 'fill-up' ? 'auffuellen' : 'standard',
   }));
   // Jedes Öffnen beginnt im Hauptmenü. Eine gespeicherte Partie geht dort weiter.
-  const [view, setView] = useState<'home' | 'setup' | 'game' | 'online' | 'shop'>(() => (onlineReady && (takeInvite() || pendingInvite()) ? 'online' : 'home'));
+  const [view, setView] = useState<'home' | 'setup' | 'game' | 'online' | 'shop' | 'pub'>(() => (onlineReady && (takeInvite() || pendingInvite()) ? 'online' : 'home'));
   const reward = session && rewardFor(session);
   useEffect(() => {
     if (session && reward) changeWallet((w) => earn(w, gameKey(session), reward.coins));
@@ -47,12 +48,14 @@ function Screens() {
   const leave = (to: 'home' | 'setup') => { menu.current?.close(); setPaused(false); update(() => null); setView(to); };
 
   if (view === 'online') return <Online onBack={() => setView('home')} />;
+  if (view === 'pub') return <LocalPub onBack={() => setView('home')} onShare={onlineReady ? () => setView('online') : undefined} />;
   if (view === 'shop') return <Shop onBack={() => setView('home')} />;
   if (view === 'setup') {
     return <Setup initialNames={last.names} initialLevels={last.levels} initialPreset={last.preset} onStart={start} onBack={() => setView('home')} />;
   }
   if (view === 'home' || !session) {
-    return <Home running={session?.game.loser === null ? session : null} onResume={() => setView('game')} onNew={() => setView('setup')} onShop={() => setView('shop')}
+    return <Home running={session?.game.loser === null ? session : null} onResume={() => setView('game')} onLocal={() => setView('setup')} onShop={() => setView('shop')}
+      onPub={() => setView('pub')} pubRunning={pubRunning()}
       onOnline={onlineReady ? () => setView('online') : undefined} />;
   }
   if (session.screen === 'opening') {

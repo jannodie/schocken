@@ -118,17 +118,17 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
   animation: pop 320ms var(--spring);
 }
 .ring { position: relative; flex: 1; display: grid; min-height: calc(var(--top) + var(--rows) * var(--seat-h)); }
-.felt {
+.tabletop {
   position: absolute; inset: calc(var(--top) / 2) calc(var(--seat) / 2) 0; background: var(--wood);
   --step: 8px; clip-path: var(--stairs);
 }
 
-.felt::after {
-  content: ''; position: absolute; inset: 8px; clip-path: var(--stairs);
-  /* Filz: zwei Grüntöne im Schachbrett aus einzelnen Pixeln */
-  background: repeating-conic-gradient(hsl(160 38% 20%) 0 25%, hsl(160 37% 18.5%) 0 50%) 0 0 / 8px 8px;
+.tabletop::after {
+  content: ''; position: absolute; inset: 6px; clip-path: var(--stairs);
+  /* Walnussbretter aus wood.ts, ein Bildpunkt ist 3px groß */
+  background: var(--walnut) 0 0 / 288px; image-rendering: pixelated;
 }
-.felt, .felt::after {
+.tabletop, .tabletop::after {
   --stairs: polygon(
     0 calc(4 * var(--step)), var(--step) calc(4 * var(--step)), var(--step) calc(2 * var(--step)), calc(2 * var(--step)) calc(2 * var(--step)), calc(2 * var(--step)) var(--step), calc(4 * var(--step)) var(--step), calc(4 * var(--step)) 0,
     calc(100% - 4 * var(--step)) 0, calc(100% - 4 * var(--step)) var(--step), calc(100% - 2 * var(--step)) var(--step), calc(100% - 2 * var(--step)) calc(2 * var(--step)), calc(100% - var(--step)) calc(2 * var(--step)), calc(100% - var(--step)) calc(4 * var(--step)), 100% calc(4 * var(--step)),
@@ -356,15 +356,84 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
 .standings :is(th, td):first-child { width: 50%; text-align: left; }
 .actions[aria-busy='true'] { opacity: 0.6; }
 
-/* Hauptmenü: der leere Tisch, Schrift wie beim Wurfstop */
-.home { padding-top: var(--s4); }
-.home .stage { gap: var(--s5); margin-inline: calc(var(--seat) / 2 + 6px); padding: 0; }
-.home h1 { rotate: -5deg; font-size: min(18vw, 120px); font-weight: 700; line-height: 1; text-transform: uppercase; text-shadow: 0 5px var(--red), 0 10px var(--drop); }
-.home .die-slot { flex: none; width: var(--die); }
-.home .dice { gap: var(--s3); }
-.home .actions { grid-template-columns: minmax(0, 1fr); }
-.home .actions button { padding-block: var(--s1); line-height: 1.25; }
+/* Kneipe */
+.fixed-name { flex: 1; min-width: 0; min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--line); background: var(--bg); line-height: 46px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: var(--s2); margin-top: var(--s2); }
+.choices button { min-width: 0; padding: var(--s1); }
+.choices button .name { display: block; }
+.choices [aria-pressed='true'] { --face: var(--brass); --under: hsl(32 70% 32%); color: var(--on-brass); }
+.pub { gap: var(--s4); }
+.pub-links { display: flex; }
+.pub-links .quiet { margin: 0; padding-inline: var(--s3); }
+.pub-news { min-height: 50px; }
+.pub-news h2 { color: var(--brass); font-size: 1.5rem; }
+.board { display: grid; gap: var(--s2); }
+.board li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s1) var(--s3);
+  padding: var(--s2) var(--s3); border: 3px solid var(--line); background: var(--bg); box-shadow: 0 4px var(--drop);
+}
+.board .is-pot { border-color: var(--wood); background: var(--surface); }
+.board .is-shown { border-color: var(--brass); }
+.board .is-loser { border-color: var(--red-soft); }
+.board .is-out > * { opacity: 0.55; }
+.board .chips { grid-area: 1 / 2 / span 2; width: 40px; height: 40px; font-size: 1.125rem; }
+.board small { flex: none; color: var(--muted); }
+.board .is-shown small { color: var(--brass); }
+.who { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+.who .half-chip { position: static; flex: none; }
+.chip-bar { display: flex; gap: 3px; grid-column: 1; }
+.chip-bar i { flex: 1; max-width: 16px; height: 8px; background: var(--line); }
+.chip-bar .is-used { background: var(--red); box-shadow: inset 0 2px var(--red-soft); }
+.log { display: grid; gap: 2px; margin-top: var(--s2); }
+.log li > * {
+  display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--s3);
+  width: 100%; min-height: 50px; margin: 0; padding: var(--s1) var(--s3); background: var(--surface); box-shadow: none; text-align: left; font-weight: 400;
+}
+.log-text { display: grid; min-width: 0; line-height: 1.15; }
+.log-text strong { font-weight: 400; }
+.log-text small { color: var(--muted); }
+.log-text .gain { color: var(--red-soft); animation: none; }
+.is-right { text-align: right; }
+.entry fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.entry legend { padding: 0; }
+.entry legend small { display: inline; color: var(--muted); }
+.entry .hands { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.entry .hands :last-child { grid-column: 1 / -1; }
+.entry .choices { gap: var(--s1) var(--s2); margin-top: var(--s1); }
+.entry .choices button { min-height: 44px; }
+/* Bleibt beim Scrollen sichtbar, auch zu zehnt */
+.entry-end { position: sticky; bottom: calc(var(--s4) * -1); display: grid; gap: var(--s1); margin: 0 calc(var(--s2) * -1) calc(var(--s4) * -1); padding: var(--s2) var(--s2) var(--s3); background: var(--surface); }
+.entry-end [role='status'] { font-size: 1rem; color: var(--brass); }
+.qr-card { display: grid; justify-items: center; gap: var(--s2); margin: var(--s2) 0 0; text-align: center; }
+.qr { width: min(100%, 260px); }
+
+/* Hauptmenü: Theke mit Wirt. --px ist die Größe eines Bildpunkts der Szene (BarScene.tsx) */
+.home { --px: 3px; position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100svh; min-height: 320px; overflow: hidden; }
+.bar-scene { position: absolute; top: 0; left: 0; height: 100%; image-rendering: pixelated; }
+.corner { position: absolute; z-index: 1; top: calc(var(--s3) + env(safe-area-inset-top)); min-height: 44px; padding: var(--s1) var(--s3); }
+.corner.is-left { left: var(--s3); }
+.corner.is-right { right: var(--s3); }
+/* Kneipenschild, hängt an zwei Ketten von der Decke */
+.sign {
+  position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: calc(var(--px) * 4);
+  padding: calc(var(--px) * 2) calc(var(--px) * 5); border: var(--px) solid hsl(24 40% 12%);
+  background: var(--walnut) 0 0 / calc(var(--px) * 96); image-rendering: pixelated;
+  box-shadow: inset 0 0 0 var(--px) var(--brass), 0 calc(var(--px) * 2) hsl(24 50% 6%);
+}
+.sign::before {
+  content: ''; position: absolute; bottom: 100%; left: 12%; right: 12%; height: 100px; border: solid hsl(42 40% 34%); border-width: 0 var(--px);
+}
+.sign h1 { font-size: calc(var(--px) * 12); line-height: 1; text-transform: uppercase; color: var(--ivory); text-shadow: 0 var(--px) hsl(24 50% 8%); }
+.sign .mini-dice { gap: var(--px); min-height: 0; }
+.sign .die { width: calc(var(--px) * 7); }
+.home .actions { position: relative; width: min(100%, 720px); min-height: 0; margin: 0 auto; padding: var(--s3) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom)); background: none; grid-template-columns: minmax(0, 1fr); }
+.home .actions button { padding: var(--s2) var(--s1); line-height: 1.15; }
 .home .actions .name { font-weight: 400; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.modes button { display: grid; align-content: center; min-height: 72px; font-size: 1.25rem; }
+.modes small { white-space: normal; }
+/* Gesperrt, aber der Grund bleibt lesbar */
+.modes button:disabled { --face: hsl(160 14% 20%); opacity: 1; color: var(--muted); }
 
 /* Spielmenü: gerahmt wie der Tisch, die Hände als Leiter aus echten Würfeln */
 .menu { width: min(100% - 16px, 420px); max-width: none; max-height: calc(100svh - 16px); padding: var(--s4); border: 8px solid var(--wood); }
@@ -467,10 +536,8 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
   .menu { width: min(100% - 16px, 720px); gap: var(--s2); padding: var(--s3) var(--s4); }
   .ranks { grid-template-rows: repeat(3, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: var(--s4); }
   .menu.is-quitting { width: min(100% - 16px, 420px); }
-  .home .actions { grid-area: 1 / 2 / 3 / 3; align-content: center; }
-  .home h1 { font-size: min(13vw, 100px); }
-  .home .actions .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
-  .home .actions button { min-height: 42px; }
+  .sign { top: var(--s2); }
+  .modes button { min-height: 52px; }
   .menu .pair { grid-auto-flow: column; }
   .stop-cup { width: 22svh; margin-bottom: 0; }
   .stop-band { margin: var(--s2) 0 var(--s4); }

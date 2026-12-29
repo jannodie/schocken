@@ -2,8 +2,11 @@ import { MIN_PLAYERS } from '@schocken/engine';
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { PresetChoice, PRESET_TEXT, type PresetId } from '../Setup.tsx';
 import { connect, type Login, type OnlineApi, type RoomInfo } from './api.ts';
-import { clearInvite, inviteLink, pendingInvite } from './invite.ts';
+import { PubSetup, type PubSeat } from '../pub/PubSetup.tsx';
+import { clearInvite, pendingInvite } from './invite.ts';
+import { Invite } from './Invite.tsx';
 import { OnlineTable } from './OnlineTable.tsx';
+import { PubRoom } from './PubRoom.tsx';
 import { useRoom } from './useRoom.ts';
 
 /** Alles Online: anmelden, Namen wählen, Räume, Tisch. */
@@ -160,42 +163,63 @@ function Rooms({ api, name, onOpen, onRename, onBack }: {
 function RoomScreen({ api, user, id, onBack }: { api: OnlineApi; user: string; id: string; onBack: () => void }) {
   const { room, offline, refresh, apply } = useRoom(api, id, user);
   const { busy, error, run } = useTask();
-  const [copied, setCopied] = useState(false);
-  const [link, setLink] = useState('');
+  const [pubSetup, setPubSetup] = useState(false);
   // Die beendete Partie bleibt offen, bis man das Ergebnis selbst schließt.
   const [open, setOpen] = useState<string | null>(null);
   const game = room?.game ?? null;
-  useEffect(() => { if (game?.status === 'running') setOpen(game.id); }, [game?.id, game?.status]);
+  useEffect(() => { if (game?.status === 'running') { setOpen(game.id); setPubSetup(false); } }, [game?.id, game?.status]);
 
   if (room === undefined) return <Page title="Raum" onBack={onBack}><p>{offline ? 'Keine Verbindung. Wir versuchen es weiter.' : 'Lädt …'}</p></Page>;
   if (room === null) return <Page title="Raum" onBack={onBack}><p>Du bist nicht mehr in diesem Raum.</p></Page>;
-  if (game && open === game.id) {
+  const leads = room.host === user;
+  if (game?.kind === 'pub' && open === game.id) {
+    return (
+      <PubRoom key={game.id} api={api} game={game} leads={leads} offline={offline}
+        onMoved={apply} onRefresh={refresh} onDone={() => setOpen(null)} onLeave={onBack}>
+        <Invite code={room.code} name={room.name} />
+      </PubRoom>
+    );
+  }
+  if (game?.kind === 'dice' && open === game.id) {
     return <OnlineTable key={game.id} api={api} user={user} game={game} offline={offline}
       onMoved={apply} onRefresh={() => void refresh()} onDone={() => setOpen(null)} onLeave={onBack} />;
   }
 
-  const leads = room.host === user;
   const host = room.members.find((m) => m.id === room.host)?.name;
   const send = (body: Record<string, unknown>) => run(async () => { await api.play({ room: id, ...body }); await refresh(); });
-  const invite = async () => {
-    const url = inviteLink(room.code);
-    if (navigator.share) { await navigator.share({ title: `Schocken: ${room.name}`, url }).catch(() => {}); return; }
-    // Ohne https (z. B. im eigenen WLAN) gibt es keine Zwischenablage, dann zeigen wir den Link.
-    try { await navigator.clipboard.writeText(url); setCopied(true); } catch { setLink(url); }
-  };
+  if (leads && pubSetup) {
+    // Wer zuletzt dabei war, sitzt gleich wieder am Tisch.
+    const before = game?.kind === 'pub' ? game.view : null;
+    const seats: PubSeat[] = before
+      ? before.tally.players.map((id) => {
+          const member = room.members.find((m) => m.id === id);
+          return member ? { member: id, name: member.name } : { name: before.names[id]! };
+        })
+      : room.members.map((m) => ({ member: m.id, name: m.name }));
+    return (
+      <PubSetup initial={seats} members={room.members} busy={busy} problem={error} onBack={() => setPubSetup(false)}
+        onStart={(chosen, starter) => void send({
+          type: 'start-pub', starter, seats: chosen.map(({ member, name }) => (member ? { member } : { guest: name })),
+        })} />
+    );
+  }
   return (
     <Page title={room.name} text={`Code ${room.code}`} onBack={onBack} back="Räume" actions={
       <>
         <p className="error" role="alert">{offline ? 'Keine Verbindung. Wir versuchen es weiter.' : error}</p>
         {leads
-          ? <button className="primary" disabled={busy || room.members.length < MIN_PLAYERS} onClick={() => send({ type: 'start-game' })}>
-              {room.members.length < MIN_PLAYERS ? 'Zum Spielen fehlt noch jemand' : 'Partie starten'}
-            </button>
+          ? (
+            <>
+              <button className="primary" disabled={busy || room.members.length < MIN_PLAYERS} onClick={() => send({ type: 'start-game' })}>
+                {room.members.length < MIN_PLAYERS ? 'Zum Spielen fehlt noch jemand' : 'Partie starten'}
+              </button>
+              <button disabled={busy} onClick={() => setPubSetup(true)}>Kneipe: mit echten Würfeln</button>
+            </>
+          )
           : <p className="waiting">{host ?? 'Die Leitung'} startet die Partie.</p>}
       </>
     }>
-      <button onClick={() => void invite()}>{copied ? 'Link kopiert' : 'Freunde einladen'}</button>
-      {link && <input className="field" readOnly aria-label="Einladungslink" value={link} onFocus={(e) => e.target.select()} />}
+      <Invite code={room.code} name={room.name} />
       <section aria-labelledby="members-title">
         <div className="section-head"><h2 id="members-title">Mitglieder</h2><span>{room.members.length} von 10</span></div>
         <ul className="roll-list">

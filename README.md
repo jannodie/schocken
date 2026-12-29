@@ -26,7 +26,9 @@ npm run compare     # Stärke der Computergegner messen
 - **Offen für die Abnahme von Phase 4:** Projekt einrichten und auf zwei echten Geräten spielen. Nicht ohne Supabase prüfbar: die Anmeldung, die Echtzeit-Meldungen und die Edge Function `supabase/functions/play/index.ts`.
 - **Phase 5 (Balatro-Look, Münzen, Shop): gebaut, 29.12.2026.** Würfel, Becher und Chips sind selbst gezeichnete Pixel-Grafik (`Dice.tsx`), dazu wirbelnder Hintergrund (`Backdrop.tsx`) und Effekte für gute Hände und Halbzeitende (`Effects.tsx`). Schrift: Jersey 15 (freie Lizenz OFL). Münzbeträge, Preise und Skins stehen oben in `wallet.ts`, die Farben in `skins.css`. Engine und Server kennen davon nichts, das prüft ein Test.
 - **Offen bei den Münzen:** Beträge und Preise sind ein erster Vorschlag. Der Münzstand gehört zum Gerät, nicht zum Account, und online sieht nur man selbst den eigenen Skin.
-- **Als Nächstes:** Abnahme von Phase 2 und 4 (mit Freunden und mit Supabase), danach Phase 2b (Kneipen-Tracking) oder die Handy-App.
+- **Phase 2b (Kneipen-Tracking): gebaut, 29.12.2026.** Echte Würfel, die App führt Chips, Halbzeiten und Finale. Auf einem Gerät (`web/src/pub`) oder im Raum, dort trägt die Leitung ein und alle sehen denselben Stand. Gespeichert werden nur die eingetragenen Runden, `engine/src/tally.ts` rechnet den Stand daraus immer neu aus. So bleibt er auch nach Korrekturen richtig. Beitreten geht auch per QR-Code.
+- **Look:** Tischplatte aus Walnuss (`wood.ts`), Hauptmenü als Theke mit Wirt (`barScene.ts`), alles selbst gezeichnet.
+- **Als Nächstes:** Abnahme mit Freunden und mit Supabase (Phasen 2, 2b und 4), danach die Handy-App.
 
 ## Auf dem Handy spielen
 
