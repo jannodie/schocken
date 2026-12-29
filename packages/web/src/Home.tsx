@@ -2,10 +2,13 @@ import { useRef, type CSSProperties } from 'react';
 import { Cup, DieFace } from './Dice.tsx';
 import { Menu } from './Menu.tsx';
 import type { Session } from './session.ts';
+import { CoinCount } from './Shop.tsx';
 import { STAGE_NAME } from './text.ts';
+import { useWallet } from './wallet.ts';
 
 /** Hauptmenü: der leere Spieltisch. `running` ist eine unterbrochene Partie. */
-export function Home({ running, onResume, onNew, onOnline }: { running: Session | null; onResume: () => void; onNew: () => void; onOnline?: (() => void) | undefined }) {
+export function Home({ running, onResume, onNew, onShop, onOnline }: { running: Session | null; onResume: () => void; onNew: () => void; onShop: () => void; onOnline?: (() => void) | undefined }) {
+  const { coins } = useWallet();
   const hands = useRef<HTMLDialogElement>(null);
   return (
     <main className="table home">
@@ -29,6 +32,9 @@ export function Home({ running, onResume, onNew, onOnline }: { running: Session 
             Neues Spiel{running && <small>beendet die laufende Partie</small>}
           </button>
           {onOnline && <button onClick={onOnline}>Online</button>}
+        </div>
+        <div className="pair">
+          <button onClick={onShop}>Shop <CoinCount coins={coins} /></button>
           <button onClick={() => hands.current?.showModal()}>Hände</button>
         </div>
       </div>

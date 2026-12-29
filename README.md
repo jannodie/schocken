@@ -24,7 +24,9 @@ npm run compare     # Stärke der Computergegner messen
 - **Gemessen, je 1.000 Partien zu zweit:** schwer gewinnt 92 % gegen leicht und 61 % gegen mittel, mittel 89 % gegen leicht.
 - **Phase 4 (Accounts und Online-Räume): gebaut, 29.12.2026, noch nicht mit Supabase verbunden.** Schema und Rechte in `supabase/migrations`, Spielserver in `packages/server` (würfelt, prüft, entfernt verdeckte Würfel), Oberfläche in `packages/web/src/online`. Die Tests laufen gegen ein echtes Postgres (PGlite) statt gegen Supabase. Einrichtung: [SUPABASE.md](SUPABASE.md).
 - **Offen für die Abnahme von Phase 4:** Projekt einrichten und auf zwei echten Geräten spielen. Nicht ohne Supabase prüfbar: die Anmeldung, die Echtzeit-Meldungen und die Edge Function `supabase/functions/play/index.ts`.
-- **Als Nächstes:** Abnahme von Phase 4, danach Phase 2b (Kneipen-Tracking) oder Phase 5 (Balatro-Look).
+- **Phase 5 (Balatro-Look, Münzen, Shop): gebaut, 29.12.2026.** Würfel, Becher und Chips sind selbst gezeichnete Pixel-Grafik (`Dice.tsx`), dazu wirbelnder Hintergrund (`Backdrop.tsx`) und Effekte für gute Hände und Halbzeitende (`Effects.tsx`). Schrift: Jersey 15 (freie Lizenz OFL). Münzbeträge, Preise und Skins stehen oben in `wallet.ts`, die Farben in `skins.css`. Engine und Server kennen davon nichts, das prüft ein Test.
+- **Offen bei den Münzen:** Beträge und Preise sind ein erster Vorschlag. Der Münzstand gehört zum Gerät, nicht zum Account, und online sieht nur man selbst den eigenen Skin.
+- **Als Nächstes:** Abnahme von Phase 2 und 4 (mit Freunden und mit Supabase), danach Phase 2b (Kneipen-Tracking) oder die Handy-App.
 
 ## Auf dem Handy spielen
 

@@ -3,10 +3,12 @@ import {
   type Action, type DieIndex, type PlayerId, type Round, type Turn,
 } from '@schocken/engine';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Cup, DieFace, HalfChip } from './Dice.tsx';
+import { Coin, Cup, DieFace, HalfChip } from './Dice.tsx';
+import { ChipRain, HandBurst, JumpText } from './Effects.tsx';
 import { layout, Seats } from './Seats.tsx';
 import { botToAct, type Session } from './session.ts';
 import { StopCall, STOP_MS } from './StopCall.tsx';
+import type { Reward } from './wallet.ts';
 import { chipText, handName, handWorth, recapText, STAGE_NAME, throwCount } from './text.ts';
 
 /** So lange bleibt ein Spieler nach seinem letzten Wurf bzw. dem Aufdecken in der Mitte. */
@@ -33,6 +35,8 @@ interface Props {
   notice?: string;
   /** Knopf nach dem Spielende, sonst „Nochmal spielen“. */
   endLabel?: string;
+  /** Münzen für die beendete Partie. */
+  reward?: Reward | null;
 }
 
 /** Spieler in der Tischmitte. Er bleibt kurz stehen, bevor der nächste herangeholt wird. */
@@ -134,7 +138,7 @@ export function Table(props: Props) {
         </div>
         <button className="quiet" onClick={onMenu}>Menü</button>
       </header>
-      <div className={`ring${calling ? ' is-hit' : ''}`} ref={ring} style={ringStyle}>
+      <div className={`ring${calling || (event?.type === 'revealed' && round.revealed.at(-1)?.hand.kind === 'schock-aus') ? ' is-hit' : ''}`} ref={ring} style={ringStyle}>
         <div className="felt" />
         <Seats session={session} players={players} round={round} chips={chips} open={open} shown={shown}
           chipsBefore={result ? recap!.chipsBefore : undefined} loser={result?.loser} winner={result?.winner} />
@@ -148,6 +152,7 @@ export function Table(props: Props) {
         {props.notice && <p className="error" role="alert">{props.notice}</p>}
         {actions || <p className="waiting">{waitingText(props, shown, next, holding)}</p>}
       </div>
+      {recap?.stageLoser && !holding && <ChipRain />}
       {calling && (
         <StopCall name={names[calling.player]!} throws={turnOf(round, calling.player).throws}
           onSkip={() => { end(); skip(); }} />
@@ -220,8 +225,9 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
         {hidden > 0
           ? <Cup className="cup-big" label={hidden === 1 ? '1 verdeckter Würfel' : `${hidden} verdeckte Würfel`} />
           : event && <Cup key={`${event}-${turn.throws}`} className="cup-big cup-over" />}
+        {hand && event && <HandBurst key={`burst-${event}-${turn.throws}`} hand={hand} />}
       </div>
-      {hand && <p className="hand"><strong>{handName(hand)}</strong><span>{handWorth(hand, session.game.config, session.game.stage)}</span></p>}
+      {hand && <p className="hand"><strong className={`is-${hand.kind}`}>{hand.kind === 'hausnummer' ? handName(hand) : <JumpText>{handName(hand)}</JumpText>}</strong><span>{handWorth(hand, session.game.config, session.game.stage)}</span></p>}
       {hidden > 0 && <p>{turn.throws}. Wurf verdeckt</p>}
       {turn.mustReroll !== null && <p>Umgedreht. Die übrige Sechs muss neu gewürfelt werden.</p>}
       {mine && acting && turn.throws === 1 && keep.length === 0 && turn.mustReroll === null && <p>Tippe Würfel an, um sie beiseitezulegen.</p>}
@@ -273,7 +279,7 @@ function TurnActions({ session, round, onAct }: PartProps) {
         </button>
       </div>
       <div className="pair">
-        <button disabled={!canStay(turn)} onClick={() => onAct({ type: 'stay' })}>
+        <button className="stay" disabled={!canStay(turn)} onClick={() => onAct({ type: 'stay' })}>
           Stehen lassen{mayStop && <small>gilt nur für dich</small>}
         </button>
         {mayStop && (
@@ -286,7 +292,7 @@ function TurnActions({ session, round, onAct }: PartProps) {
   );
 }
 
-function recapParts({ session, onCloseRecap, onNewSetup, endLabel }: Props) {
+function recapParts({ session, onCloseRecap, onNewSetup, endLabel, reward }: Props) {
   const recap = session.recap!;
   const text = recapText(session, recap);
   return {
@@ -295,6 +301,7 @@ function recapParts({ session, onCloseRecap, onNewSetup, endLabel }: Props) {
         <h2>{text.title}</h2>
         <p>{chipText(recap, session.names)}</p>
         {text.next && <p>{text.next}</p>}
+        {session.game.loser && reward && <p className="reward"><Coin /><strong>+{reward.coins} Münzen</strong> {reward.reason}</p>}
         <HandList session={session} hands={recap.result.ranking} />
       </>
     ),

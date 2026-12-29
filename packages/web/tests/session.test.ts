@@ -1,10 +1,12 @@
 import { canStop, compareHands, createRng, currentTurn, playerToAct, recognizeHand, type Action, type Rng } from '@schocken/engine';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { openHand, RANKS } from '../src/Menu.tsx';
 import { act, botStep, botToAct, closeRecap, leaveOpening, newSession, toggleKeep, type Recap, type Session } from '../src/session.ts';
 import { Table } from '../src/Table.tsx';
+import { earn, EMPTY, gameKey, parseWallet, REWARDS, rewardFor, wear } from '../src/wallet.ts';
 import { chipText, handName, handWorth, recapText } from '../src/text.ts';
 
 const begin = (seed: number, names = ['Anna', 'Ben', 'Cem'], rng: Rng = createRng(seed)) =>
@@ -183,5 +185,63 @@ describe('Texte', () => {
   it('benennt Hände', () => {
     expect(handName({ kind: 'strasse', value: 3 })).toBe('Straße 1-2-3');
     expect(handName({ kind: 'schock', value: 5 })).toBe('Schock 5');
+  });
+});
+
+describe('Münzen und Skins', () => {
+  const finish = (seed: number, levels: ('mittel' | null)[]) => {
+    const rng = createRng(seed);
+    let s = leaveOpening(newSession(levels.map((_, i) => `S${i}`), {}, rng, levels));
+    const all = Object.fromEntries(Object.keys(s.names).map((id) => [id, 'mittel' as const]));
+    while (s.game.loser === null) s = botStep(closeRecap({ ...s, bots: all }), rng);
+    return { ...s, bots: Object.fromEntries(Object.entries(all).filter((_, i) => levels[i])) } as Session;
+  };
+
+  it('zahlt nach Platzierung, online mehr als gegen den Computer', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = finish(seed, [null, 'mittel', 'mittel']);
+      const bot = rewardFor(s)!;
+      const online = rewardFor({ ...s, bots: {} }, 'p1')!;
+      expect(online.coins).toBe(bot.coins * 2);
+      if (s.game.loser === 'p1') expect(bot.coins).toBe(REWARDS.computer.lost);
+      seen.add(bot.coins);
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([5, 10, 20]);
+    const shared = finish(1, [null, null, 'mittel']);
+    expect(rewardFor(shared)!.coins).toBe(REWARDS.shared);
+    expect(rewardFor(shared, 'zuschauer')).toBeNull();
+    expect(rewardFor(begin(1).session)).toBeNull();
+  });
+
+  it('zahlt jede Partie nur einmal, auch nach dem Neuladen', () => {
+    const s = finish(3, [null, 'mittel']);
+    const key = gameKey(s);
+    const once = earn(EMPTY, key, 20);
+    expect(earn(once, gameKey(JSON.parse(JSON.stringify(s)) as Session), 20)).toBe(once);
+    expect(earn(once, gameKey(finish(4, [null, 'mittel'])), 5).coins).toBe(25);
+  });
+
+  it('kauft nur, was bezahlbar ist, und zieht den Preis einmal ab', () => {
+    expect(wear(EMPTY, 'jade')).toBe(EMPTY);
+    const bought = wear({ ...EMPTY, coins: 100 }, 'jade');
+    expect(bought).toMatchObject({ coins: 40, skin: 'jade', owned: ['elfenbein', 'jade'] });
+    expect(wear(wear(bought, 'elfenbein'), 'jade')).toEqual(bought);
+  });
+
+  it('übersteht kaputte Speicherstände', () => {
+    for (const json of [null, '', 'x', 'null', '[]', '{"coins":-5,"skin":"gold","owned":"gold"}', '{"coins":1e99,"owned":["xx"]}']) {
+      expect(parseWallet(json)).toEqual(EMPTY);
+    }
+    const w = wear({ ...EMPTY, coins: 100 }, 'jade');
+    expect(parseWallet(JSON.stringify(w))).toEqual(w);
+  });
+
+  it('lässt Engine und Server in Ruhe', () => {
+    // Kosmetik darf dort nicht einmal vorkommen, sonst könnte sie Ergebnisse ändern.
+    for (const dir of ['engine', 'ai', 'session', 'server']) {
+      const src = new URL(`../../${dir}/src/`, import.meta.url);
+      for (const file of readdirSync(src)) expect(readFileSync(new URL(file, src), 'utf8'), file).not.toMatch(/skin|wallet|coins/i);
+    }
   });
 });

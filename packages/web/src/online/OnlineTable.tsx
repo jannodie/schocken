@@ -4,6 +4,7 @@ import { Menu } from '../Menu.tsx';
 import { Opening } from '../Opening.tsx';
 import { closeRecap, leaveOpening, toggleKeep } from '../session.ts';
 import { Table } from '../Table.tsx';
+import { changeWallet, earn, rewardFor } from '../wallet.ts';
 import type { OnlineApi, OnlineGame } from './api.ts';
 
 interface Props {
@@ -36,6 +37,11 @@ export function OnlineTable({ api, user, game, offline, onMoved, onRefresh, onDo
     }
   }, [game, shown.version, reading]);
 
+  const reward = rewardFor(session, user);
+  useEffect(() => {
+    if (reward) changeWallet((w) => earn(w, game.id, reward.coins));
+  }, [session.game.loser]);
+
   const change = (step: (s: typeof session) => typeof session) => setShown((s) => ({ ...s, session: step(s.session) }));
 
   const send = async (action: Action) => {
@@ -58,7 +64,7 @@ export function OnlineTable({ api, user, game, offline, onMoved, onRefresh, onDo
   if (session.screen === 'opening') return <Opening session={session} onContinue={() => change(leaveOpening)} />;
   return (
     <>
-      <Table session={session} viewer={user} busy={busy} endLabel="Zurück in den Raum"
+      <Table session={session} viewer={user} busy={busy} reward={reward} endLabel="Zurück in den Raum"
         notice={offline ? 'Keine Verbindung. Wir versuchen es weiter.' : error}
         onAct={(action) => void send(action)}
         onToggle={(die: DieIndex) => change((s) => toggleKeep(s, die))}

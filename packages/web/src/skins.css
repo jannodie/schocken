@@ -1,0 +1,10 @@
+/* Würfel-Skins. Augen und Fläche brauchen immer deutlichen Kontrast. */
+:root, [data-skin='elfenbein'] {
+  --die-face: hsl(42 58% 92%); --die-light: white; --die-edge: hsl(38 34% 58%); --die-pip: hsl(42 20% 14%); --die-one: hsl(5 70% 46%);
+}
+[data-skin='kohle'] { --die-face: hsl(220 14% 24%); --die-light: hsl(220 14% 42%); --die-edge: hsl(220 20% 8%); --die-pip: hsl(42 58% 92%); --die-one: hsl(42 90% 62%); }
+[data-skin='jade'] { --die-face: hsl(158 52% 72%); --die-light: hsl(158 70% 88%); --die-edge: hsl(162 50% 30%); --die-pip: hsl(165 60% 12%); --die-one: hsl(350 75% 36%); }
+[data-skin='rubin'] { --die-face: hsl(350 68% 42%); --die-light: hsl(352 80% 66%); --die-edge: hsl(350 70% 20%); --die-pip: hsl(20 80% 95%); --die-one: hsl(46 100% 68%); }
+[data-skin='tresen'] { --die-face: hsl(26 48% 46%); --die-light: hsl(30 58% 66%); --die-edge: hsl(22 50% 18%); --die-pip: hsl(42 70% 94%); --die-one: hsl(50 100% 72%); }
+[data-skin='neon'] { --die-face: hsl(270 60% 14%); --die-light: hsl(300 95% 62%); --die-edge: hsl(300 95% 62%); --die-pip: hsl(178 95% 58%); --die-one: hsl(322 100% 70%); }
+[data-skin='gold'] { --die-face: hsl(45 92% 56%); --die-light: hsl(52 100% 82%); --die-edge: hsl(32 84% 32%); --die-pip: hsl(24 70% 15%); --die-one: hsl(0 85% 34%); }

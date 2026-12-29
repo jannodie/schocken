@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource/jersey-15": "^6.0.0",
     "@schocken/ai": "*",
     "@schocken/engine": "*",
     "@schocken/session": "*",

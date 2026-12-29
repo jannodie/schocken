@@ -336,6 +336,12 @@ test('gegen zwei Computer läuft eine Partie bis zum Ende', async ({ page }) => 
     await mine.click();
   }
   await expect(page.getByRole('heading', { name: /verliert das Spiel/ })).toBeVisible();
+  // Münzen gibt es genau einmal, auch nach dem Neuladen.
+  const reward = Number((await page.locator('.reward strong').textContent())!.match(/\d+/)![0]);
+  expect([5, 10, 20]).toContain(reward);
+  await page.reload();
+  await expect(button(page, 'Shop')).toContainText(String(reward));
+  await expect(button(page, 'Weiterspielen')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -363,4 +369,33 @@ test('Namensliste passt mit Computergegnern auf ein schmales Handy', async ({ pa
   await page.getByLabel('Wer spielt auf Platz 2').selectOption('schwer');
   await expectNoSidewaysScroll(page);
   await page.screenshot({ path: 'test-results/setup-320.png' });
+});
+
+test('Shop: kaufen, anlegen, und der Skin bleibt nach dem Neuladen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('schocken.wallet.v1', JSON.stringify({ coins: 100 })));
+  await page.reload();
+  const color = () => page.locator('.die-body').first().evaluate((e) => getComputedStyle(e).fill);
+  const before = await color();
+  await button(page, 'Shop').click();
+  await expect(button(page, 'Rubin für 120 Münzen kaufen')).toBeDisabled();
+  await button(page, 'Kohle für 60 Münzen kaufen').click();
+  await expect(button(page, 'Kohle liegt auf dem Tisch')).toBeVisible();
+  await expect(button(page, 'Jade für 60 Münzen kaufen')).toBeDisabled();
+  await expect(page.locator('.setup-head .coins')).toContainText('40');
+  await expectNoSidewaysScroll(page);
+  await button(page, 'Zurück').click();
+  expect(await color()).not.toBe(before);
+  await page.reload();
+  expect(await color()).not.toBe(before);
+});
+
+test('der Tisch passt auch auf ein sehr kleines Handy', async ({ page }) => {
+  await page.addInitScript((s) => localStorage.setItem('schocken.session.v2', s), JSON.stringify(secondHalf(['Anna', 'Ben', 'Cem', 'Dana', 'Elif'])));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await button(page, 'Weiterspielen').click();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 });
