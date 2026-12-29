@@ -1,0 +1,22 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+        VITE_LOGINS: ${VITE_LOGINS:-email}
+        VITE_APP_URL: ${VITE_APP_URL:-}
+    ports:
+      - "${PORT:-8080}:80"
+    restart: unless-stopped
+
+  # Nur mit `--profile tunnel`, falls noch kein cloudflared auf dem Server läuft.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [web]
+    restart: unless-stopped
