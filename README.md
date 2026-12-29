@@ -4,7 +4,9 @@ Plan: [PLAN.md](PLAN.md), Regeln: [RULES.md](RULES.md)
 
 ```
 npm install
-npm test            # Regeltests und Simulation mit 10.000 Partien
+npm run dev         # Spiel starten
+npm test            # Regeltests, Simulation mit 10.000 Partien, Ablauf der Oberfläche
+npm run e2e         # Browser-Tests, brauchen Microsoft Edge
 npm run typecheck
 npm run simulate    # Simulation mit Statistik
 ```
@@ -13,4 +15,12 @@ npm run simulate    # Simulation mit Statistik
 
 - **Phase 1 (Regel-Engine): fertig, 29.12.2026.** Code in `packages/engine`. Einstieg: `createGame`, `playerToAct`, `play`.
 - **Offen:** die Annahmen am Ende von `RULES.md` beim Spieltest bestätigen.
-- **Als Nächstes:** Phase 2, lokaler Modus.
+- **Phase 2 (lokaler Modus): gebaut, 29.12.2026.** Code in `packages/web`. Der Ablauf der Oberfläche steht in `session.ts`, die Regeln kommen nur aus der Engine. Die Partie wird im Browser gespeichert und übersteht ein Neuladen.
+- **Hauptmenü: fertig, 29.12.2026.** Jedes Öffnen beginnt dort (`Home.tsx`). Eine laufende Partie bleibt gespeichert und geht mit „Weiterspielen“ weiter. Der Balatro-Look kommt erst in Phase 5.
+- **Spieltisch: umgebaut, 29.12.2026.** Alle sitzen am Tischrand, der Spieler am Zug ist groß in der Mitte. `Table` nimmt optional `viewer` entgegen: Wer nicht am Zug ist, sieht dann alles, aber keine Knöpfe. Im lokalen Modus bleibt es leer, gebraucht wird es ab Phase 4. Der Wurfstop läuft als Overlay über den ganzen Bildschirm (`StopCall.tsx`), und im Handy-Querformat stehen die Knöpfe rechts neben dem Tisch.
+- **Offen für die Abnahme von Phase 2:** eine komplette Partie mit Freunden.
+- **Als Nächstes:** Phase 2b (Kneipen-Tracking) oder Phase 3 (Computergegner).
+
+## Auf dem Handy spielen
+
+`npm run dev -- --host` starten und die angezeigte Netzwerk-Adresse auf dem Handy öffnen. Beide Geräte müssen im selben WLAN sein.

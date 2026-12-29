@@ -6,8 +6,11 @@
     "packages/*"
   ],
   "scripts": {
-    "test": "npm test --workspace @schocken/engine",
-    "typecheck": "npm run typecheck --workspace @schocken/engine",
+    "dev": "npm run dev --workspace @schocken/web --",
+    "build": "npm run build --workspace @schocken/web",
+    "test": "npm test --workspaces",
+    "e2e": "npm run e2e --workspace @schocken/web",
+    "typecheck": "npm run typecheck --workspaces",
     "simulate": "npm run simulate --workspace @schocken/engine"
   },
   "devDependencies": {

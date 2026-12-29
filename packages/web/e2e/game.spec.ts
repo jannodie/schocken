@@ -1,0 +1,306 @@
+import { expect, test, type Page } from '@playwright/test';
+import { createRng } from '@schocken/engine';
+import { act, closeRecap, leaveOpening, newSession, type Session } from '../src/session.ts';
+
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
+/** Etwas länger als der Schutz vor Doppeltippen. */
+const settle = (page: Page) => page.waitForTimeout(360);
+
+async function startGame(page: Page, names: string[]) {
+  await page.goto('/');
+  await button(page, 'Neues Spiel').click();
+  for (let i = 3; i < names.length; i++) await button(page, 'Spieler hinzufügen').click();
+  for (let i = 3; i > names.length; i--) await button(page, `Spieler ${i} entfernen`).click();
+  for (const [i, name] of names.entries()) await page.getByLabel(`Name von Spieler ${i + 1}`, { exact: true }).fill(name);
+  await button(page, 'Um den Beginn würfeln').click();
+  await settle(page);
+  await button(page, '1. Halbzeit starten').click();
+  await settle(page);
+}
+
+async function expectNoSidewaysScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBe(0);
+}
+
+function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  return errors;
+}
+
+test('eine komplette Partie ist durchspielbar', async ({ page }) => {
+  // Der Doppeltipp-Schutz hängt an performance.now; die Pausen am Tisch an setTimeout; mit schneller Uhr spielt der Test zügig.
+  await page.addInitScript(() => {
+    const real = performance.now.bind(performance);
+    performance.now = () => real() * 1000;
+    const timeout = window.setTimeout.bind(window);
+    window.setTimeout = ((fn: () => void, ms = 0) => timeout(fn, ms / 100)) as typeof window.setTimeout;
+  });
+  const errors = collectErrors(page);
+  await startGame(page, ['Anna', 'Ben', 'Cem']);
+
+  const seen = new Set<string>();
+  const order = [
+    'Nächste Runde', '2. Halbzeit starten', 'Finale starten', 'Alle würfeln',
+    'deckt auf', 'zeigt die Hand', 'Sechsen umdrehen', 'Wurfstop', 'Würfel würfeln',
+  ];
+  let turns = 0;
+  for (; turns < 3000; turns++) {
+    await page.locator('.actions button').first().waitFor();
+    if (await button(page, 'Nochmal spielen').isVisible()) break;
+    const labels = await page.locator('.actions button:enabled').allTextContents();
+    const options = order.filter((o) => labels.some((l) => l.includes(o)));
+    // Wurfstop nur ab und zu, sonst käme der normale Ablauf nie dran.
+    const pick = options.find((o) => o !== 'Wurfstop' || turns % 3 === 0);
+    if (!pick) throw new Error(`Keine Aktion möglich: ${labels.join(', ')}`);
+    seen.add(pick);
+    await page.locator('.actions button:enabled', { hasText: pick }).click();
+  }
+  await expect(page.getByRole('heading', { name: /verliert das Spiel/ })).toBeVisible();
+  for (const label of ['Wurfstop', 'Würfel würfeln', '2. Halbzeit starten']) expect(seen).toContain(label);
+  await button(page, 'Nochmal spielen').click();
+  await expect(button(page, '1. Halbzeit starten')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('1. und 2. Wurf sind offen, der 3. bleibt bis zum Aufdecken unter dem Becher', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  const shown = page.locator('.seat.is-shown');
+  const starter = (await shown.locator('.name').textContent())!;
+  const seat = page.locator('.seat', { hasText: starter });
+  const stage = page.locator('.stage');
+  await button(page, 'Alle würfeln').click();
+  // Der gemeinsame Wurf liegt bei allen offen.
+  await expect(page.locator('.seat .die')).toHaveCount(6);
+  await settle(page);
+
+  const slots = page.locator('.die-slot');
+  await slots.first().click();
+  await expect(slots.first()).toHaveAttribute('aria-pressed', 'true');
+  await button(page, '2 Würfel würfeln').click();
+  await settle(page);
+  await expect(slots.first()).toBeDisabled();
+  // Der 1. Wurf bleibt stehen: ein Würfel behalten, zwei neu gewürfelt.
+  await expect(stage.locator('.history li')).toHaveCount(1);
+  await expect(stage.locator('.was-kept')).toHaveCount(1);
+  await expect(stage.locator('.was-rolled')).toHaveCount(2);
+  await button(page, '2 Würfel würfeln').click();
+
+  // Kurz sieht man noch den Werfer mit stehendem Becher, aber keine Knöpfe mehr.
+  await expect(stage.getByRole('img', { name: '2 verdeckte Würfel' })).toBeVisible();
+  await expect(page.locator('.actions button')).toHaveCount(0);
+  await expect(stage.locator('.history li')).toHaveCount(2);
+  // Danach ist der Nächste dran.
+  await expect(shown.locator('.name')).not.toHaveText(starter);
+  await expect(seat).toContainText('2 verdeckt');
+  await expect(seat.locator('.die')).toHaveCount(1);
+
+  await button(page, 'Stehen lassen').click();
+  await button(page, `${starter} deckt auf`).click();
+  await expect(seat.locator('.die')).toHaveCount(3);
+});
+
+test('Wurfstop hat nur der Startspieler und führt nach Wurf 1 zum Aufdecken', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await button(page, 'Wurfstop bei 1').click();
+  await settle(page);
+  // Nach Wurf 1 liegt alles offen, es gibt nichts aufzudecken.
+  await button(page, /zeigt die Hand/).click();
+  await expect(page.locator('.actions button')).toHaveCount(0);
+  await button(page, /zeigt die Hand/).click();
+  await button(page, /Nächste Runde|Halbzeit starten/).click();
+  await settle(page);
+
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await button(page, 'Stehen lassen').click();
+  await expect(page.locator('.actions button')).toHaveCount(0);
+  await expect(button(page, 'Stehen lassen')).toBeVisible();
+  await expect(button(page, /Wurfstop/)).toHaveCount(0);
+});
+
+test('Doppeltippen verbraucht nur einen Wurf und Neuladen behält den Stand', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await button(page, '3 Würfel würfeln').dblclick();
+  const heading = page.getByText('2. von 3 Würfen');
+  await expect(heading).toBeVisible();
+  const dice = await page.locator('.die-slot svg').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+  await page.reload();
+  await button(page, 'Weiterspielen').click();
+  await expect(heading).toBeVisible();
+  expect(await page.locator('.die-slot svg').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(dice);
+});
+
+test('passt mit zehn langen Namen auf ein schmales Handy', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await startGame(page, Array.from({ length: 10 }, (_, i) => `Maximilianus W${i}`));
+  await expectNoSidewaysScroll(page);
+  // Lauter Sechsen: Dann stehen alle vier Knöpfe da.
+  await page.evaluate(() => { crypto.getRandomValues = (a) => { (a as unknown as Uint32Array)[0] = 0xffffffff; return a; }; });
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await expect(button(page, /Würfel würfeln/)).toBeInViewport();
+  await expect(button(page, /Wurfstop/)).toBeInViewport();
+  await expect(button(page, 'Sechsen umdrehen')).toBeInViewport();
+  // Der ganze Tisch passt ohne Scrollen.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
+  await page.screenshot({ path: 'test-results/zehn-spieler.png' });
+  await button(page, 'Menü').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
+test('doppelte Namen werden abgelehnt', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Neues Spiel').click();
+  await page.getByLabel('Name von Spieler 1').fill('Anna');
+  await page.getByLabel('Name von Spieler 2').fill('anna ');
+  await button(page, 'Um den Beginn würfeln').click();
+  await expect(page.getByRole('alert')).toHaveText('Jeder Name darf nur einmal vorkommen.');
+});
+
+test('Wurfstop bei 2 kommt groß ins Bild, nur einmal, und lässt sich wegtippen', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await button(page, '3 Würfel würfeln').click();
+  await settle(page);
+  await button(page, 'Wurfstop bei 2').click();
+  const call = page.locator('.stop-call');
+  await expect(call).toBeVisible();
+  await expect(call.getByRole('alert')).toContainText('Für alle ist nach 2 Würfen Schluss.');
+  await expectNoSidewaysScroll(page);
+  await call.click();
+  await expect(call).toHaveCount(0);
+  // Nach dem Wegtippen ist sofort der Nächste dran, mit höchstens zwei Würfen.
+  await expect(page.getByText('1. von 2 Würfen')).toBeVisible();
+  await page.reload();
+  await button(page, 'Weiterspielen').click();
+  await expect(page.getByText('1. von 2 Würfen')).toBeVisible();
+  await expect(call).toHaveCount(0);
+});
+
+test('Wurfstop-Overlay verschwindet von selbst, auch ohne Animationen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await startGame(page, ['Anna', 'Ben']);
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await button(page, 'Wurfstop bei 1').click();
+  await expect(page.locator('.stop-call')).toBeVisible();
+  await expect(page.locator('.stop-call')).toHaveCount(0);
+  await expect(button(page, /zeigt die Hand/)).toBeVisible();
+});
+
+test('Abbrechen fragt erst nach', async ({ page }) => {
+  await startGame(page, ['Anna', 'Ben']);
+  await button(page, 'Menü').click();
+  await button(page, 'Spiel abbrechen').click();
+  await button(page, 'Weiterspielen').click();
+  await expect(button(page, 'Alle würfeln')).toBeVisible();
+  await button(page, 'Menü').click();
+  // Das Menü beginnt wieder von vorn, nicht bei der Rückfrage.
+  await button(page, 'Spiel abbrechen').click();
+  await button(page, 'Ja, abbrechen').click();
+  // Zurück im Hauptmenü, und die Partie ist wirklich weg.
+  await expect(button(page, 'Neues Spiel')).toBeVisible();
+  await expect(button(page, 'Weiterspielen')).toHaveCount(0);
+});
+
+/** Spielt eine Partie ohne Browser bis zum ersten Wurf der 2. Halbzeit. */
+function secondHalf(names: string[]): Session {
+  const rng = createRng(11);
+  let s = leaveOpening(newSession(names, {}, rng));
+  while (s.recap || s.game.stage !== 'half-2' || s.game.half.round.phase !== 'throws') {
+    const { phase } = s.game.half.round;
+    s = s.recap ? closeRecap(s)
+      : act(s, phase === 'first-roll' ? { type: 'roll-all' } : phase === 'reveal' ? { type: 'reveal' } : { type: 'stay' }, rng);
+  }
+  return s;
+}
+
+for (const [width, height] of [[320, 640], [375, 812], [667, 375], [812, 375]] as const) {
+  test(`Menü passt ohne Scrollen auf ${width}x${height} und markiert die eigene Hand`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const session = secondHalf(['Maximilianus W1', 'Ben', 'Cem']);
+    await page.addInitScript((s) => localStorage.setItem('schocken.session.v2', s), JSON.stringify(session));
+    await page.goto('/');
+    await button(page, 'Weiterspielen').click();
+    await button(page, 'Menü').click();
+    const menu = page.getByRole('dialog');
+    await expect(menu.locator('.ranks li')).toHaveCount(6);
+    await expect(menu.locator('.is-own')).toHaveCount(1);
+    await expect(menu.locator('.is-own')).toContainText('Hand von');
+    await expect(button(page, 'Spiel abbrechen')).toBeInViewport({ ratio: 1 });
+    // Nichts scrollt, und kein Name ist breiter als seine Spalte.
+    expect(await menu.evaluate((d) => [d.scrollHeight - d.clientHeight, d.scrollWidth - d.clientWidth,
+      [...d.querySelectorAll('.rank')].filter((r) => r.scrollWidth > r.clientWidth).length])).toEqual([0, 0, 0]);
+    await button(page, 'Weiterspielen').click();
+    await expect(menu).toHaveCount(0);
+  });
+}
+
+for (const [width, height, count] of [[812, 375, 5], [667, 375, 10], [375, 812, 8]] as const) {
+  test(`alles liegt frei bei ${width}x${height} mit ${count} Spielern und Halbzeit-Chip`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((s) => localStorage.setItem('schocken.session.v2', s),
+      JSON.stringify(secondHalf(Array.from({ length: count }, (_, i) => `Spieler ${i}`))));
+    await page.goto('/');
+    await button(page, 'Weiterspielen').click();
+    await settle(page);
+    await expect(page.locator('.seat .half-chip')).toHaveCount(1);
+    await expect(page.locator('.actions button')).not.toHaveCount(0);
+    for (const target of [...await page.locator('.die-slot').all(), ...await page.locator('.actions button').all()]) {
+      await expect(target).toBeInViewport({ ratio: 1 });
+      // `trial` schlägt fehl, wenn etwas anderes darüber liegt.
+      if (await target.isEnabled()) await target.click({ trial: true });
+    }
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.seat *:not(.sr)')].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 1 && (r.left < 0 || r.right > innerWidth);
+    }).length);
+    expect(cut).toBe(0);
+    await expectNoSidewaysScroll(page);
+  });
+}
+
+test('Hauptmenü führt zur laufenden Partie zurück und verliert sie nicht', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(button(page, 'Weiterspielen')).toHaveCount(0);
+  await button(page, 'Hände').click();
+  await expect(page.locator('.ranks li')).toHaveCount(6);
+  await expect(button(page, 'Spiel abbrechen')).toHaveCount(0);
+  await button(page, 'Schließen').click();
+  await startGame(page, ['Anna', 'Ben']);
+  await page.reload();
+  await expect(button(page, 'Weiterspielen')).toContainText('1. Halbzeit, Runde 1: Anna, Ben');
+  // Wer nur nachsieht und zurückgeht, behält die Partie. Die Namen stehen schon da.
+  await button(page, 'Neues Spiel').click();
+  await expect(page.getByLabel('Name von Spieler 1')).toHaveValue('Anna');
+  await button(page, 'Zurück').click();
+  await button(page, 'Weiterspielen').click();
+  await expect(button(page, 'Alle würfeln')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+for (const [width, height] of [[320, 568], [375, 812], [667, 375], [1280, 800]] as const) {
+  test(`Hauptmenü passt auf ${width}x${height}, auch mit zehn Namen`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript((s) => localStorage.setItem('schocken.session.v2', s),
+      JSON.stringify(secondHalf(Array.from({ length: 10 }, (_, i) => `Maximilianus W${i}`))));
+    await page.goto('/');
+    for (const name of ['Weiterspielen', 'Neues Spiel', 'Hände']) await expect(button(page, name)).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
+    const title = (await page.getByRole('heading', { name: 'Schocken' }).boundingBox())!;
+    expect(title.x).toBeGreaterThanOrEqual(0);
+    expect(title.x + title.width).toBeLessThanOrEqual(width);
+  });
+}
