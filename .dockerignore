@@ -1,9 +1,0 @@
-.git
-.claude
-**/node_modules
-**/dist
-**/test-results
-**/.env*
-packages/mobile/android
-packages/mobile/ios
-*.pdf

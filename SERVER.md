@@ -1,64 +1,62 @@
 # Schocken auf dem eigenen Server
 
-Voraussetzungen: Linux-Server mit Docker (inklusive `docker compose`) und `git`, dazu eine Domain bei Cloudflare.
-Auf dem Server braucht es weder Node noch Claude Code.
+Node baut das Spiel, nginx liefert es auf Port 8080 aus, ein Cloudflare Tunnel macht es erreichbar.
+Gedacht für Ubuntu oder Debian. Alle Befehle laufen auf dem Server, `git` und `npm` immer ohne `sudo`.
 
-## 1. Auf GitHub hochladen (am PC)
+## 1. Programme installieren
 
-1. Auf <https://github.com/new> ein Repository `schocken` anlegen: **Private**, ohne README, ohne .gitignore, ohne Lizenz.
-2. Im Projektordner, mit deinem GitHub-Namen:
-
-```powershell
-git remote add origin https://github.com/DEIN-NAME/schocken.git
+```bash
+sudo apt update
+sudo apt install -y git curl nginx
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
 ```
 
-```powershell
-git push -u origin main
-```
+Ist Node ab Version 22.12 schon da (`node -v`), entfallen die letzten beiden Zeilen.
 
-Beim ersten Mal öffnet sich ein Fenster zur Anmeldung bei GitHub.
-
-## 2. Dem Server Lesezugriff geben
-
-Auf dem Server:
+## 2. Lesezugriff auf GitHub
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/schocken -N ""
 cat ~/.ssh/schocken.pub
 ```
 
-Die ausgegebene Zeile auf GitHub im Repository unter Settings, Deploy keys, „Add deploy key“ einfügen. „Allow write access“ bleibt aus.
+Die ausgegebene Zeile im Repository unter [Settings, Deploy keys](https://github.com/jannodie/schocken/settings/keys) einfügen. „Allow write access“ bleibt aus.
 
-## 3. Holen und starten
+## 3. Holen und bauen
 
 ```bash
-git clone -c core.sshCommand="ssh -i ~/.ssh/schocken -o IdentitiesOnly=yes" git@github.com:DEIN-NAME/schocken.git
-cd schocken
-docker compose up -d --build
-curl -I http://localhost:8080
+sudo mkdir -p /opt/schocken
+sudo chown "$USER": /opt/schocken
+git clone -c core.sshCommand="ssh -i ~/.ssh/schocken -o IdentitiesOnly=yes" git@github.com:jannodie/schocken.git /opt/schocken
+cd /opt/schocken
+npm ci --ignore-scripts
+npm run build
 ```
 
 Bei der ersten Verbindung fragt SSH nach dem Fingerabdruck. Vergleiche ihn mit [GitHubs Liste](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) und antworte mit `yes`.
-`curl` soll `200 OK` zeigen. Ist Port 8080 belegt, vorher `echo "PORT=8090" >> .env` ausführen.
 
-## 4. Cloudflare Tunnel
-
-Im Cloudflare-Dashboard unter Networking, Tunnels (je nach Ansicht auch Zero Trust, Networks, Tunnels).
-
-**Du hast schon einen Tunnel:** öffnen, „Add route“, „Published application“, Subdomain wählen, z. B. `schocken.deine-domain.de`. Als Service:
-
-- `http://localhost:8080`, wenn cloudflared direkt auf dem Server läuft
-- `http://IP-DES-SERVERS:8080`, wenn cloudflared selbst in einem Container läuft
-
-**Noch kein Tunnel:** einen anlegen, den Token aus dem angezeigten Befehl kopieren und auf dem Server in `.env` eintragen (`TUNNEL_TOKEN=...`). Den Token nirgends sonst ablegen. Dann:
+## 4. Server starten
 
 ```bash
-docker compose --profile tunnel up -d --build
+sudo cp deploy/nginx.conf /etc/nginx/conf.d/schocken.conf
+sudo nginx -t
+sudo systemctl enable nginx
+sudo systemctl restart nginx
+curl -I http://localhost:8080
 ```
 
-Als Service im Dashboard: `http://web:80`.
+`curl` soll `200 OK` zeigen. Anderer Ordner oder Port: in `/etc/nginx/conf.d/schocken.conf` ändern.
+Startet nginx nicht, zeigt `sudo ss -ltnp`, welches Programm den Port belegt.
 
-## 5. Aufs iPhone
+## 5. Cloudflare Tunnel
+
+Im Cloudflare-Dashboard den Tunnel öffnen und eine Route für eine veröffentlichte Anwendung anlegen, z. B. `schocken.deine-domain.de`. Als Service:
+
+- `http://localhost:8080`, wenn cloudflared auf demselben Server läuft
+- `http://IP-DES-SERVERS:8080`, wenn cloudflared woanders läuft (die IP zeigt `hostname -I`)
+
+## 6. Aufs iPhone
 
 Die `https`-Adresse in Safari öffnen, dann wie in [HANDY.md](HANDY.md) „Zum Home-Bildschirm“.
 
@@ -67,15 +65,17 @@ Die `https`-Adresse in Safari öffnen, dann wie in [HANDY.md](HANDY.md) „Zum H
 Am PC committen und `git push`, dann auf dem Server:
 
 ```bash
+cd /opt/schocken
 git pull
-docker compose up -d --build
+npm ci --ignore-scripts
+npm run build
 ```
 
-Mit eigenem Tunnel-Container: `docker compose --profile tunnel up -d --build`.
+nginx muss dafür nicht neu starten.
 
 ## Später: Online-Modus
 
-Nach [SUPABASE.md](SUPABASE.md) auf dem Server in `.env` eintragen und neu bauen:
+Nach [SUPABASE.md](SUPABASE.md) auf dem Server in `/opt/schocken/packages/web/.env.local` eintragen und neu bauen:
 
 ```
 VITE_SUPABASE_URL=https://DEIN-PROJEKT.supabase.co
