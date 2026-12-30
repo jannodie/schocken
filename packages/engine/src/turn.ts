@@ -58,17 +58,16 @@ export function canRoll(turn: Turn): boolean {
   return !turn.done && turn.throws < turn.maxThrows;
 }
 
+/** Fiel diese Sechs im jüngsten Wurf? Beiseitegelegte stammen aus einem früheren und zählen beim Umdrehen nicht. */
+const isFreshSix = (turn: Turn, i: DieIndex) => turn.dice?.[i] === 6 && !turn.aside[i];
+
 export function canFlip(turn: Turn): boolean {
-  const { dice, aside } = turn;
   return (
     turn.allowFlip &&
-    dice !== null &&
     turn.mustReroll === null &&
-    // Die übrige Sechs muss noch neu gewürfelt werden können, also braucht es
-    // einen weiteren Wurf und eine Sechs, die nicht beiseiteliegt.
+    // Die übrige Sechs muss noch neu gewürfelt werden können.
     canRoll(turn) &&
-    dice.filter((d) => d === 6).length >= 2 &&
-    dice.some((d, i) => d === 6 && !aside[i])
+    ([0, 1, 2] as const).filter((i) => isFreshSix(turn, i)).length >= 2
   );
 }
 
@@ -127,14 +126,14 @@ export function visibleDice(turn: Turn, revealed: boolean): readonly (Die | null
 }
 
 /**
- * Dreht alle Sechsen bis auf eine zu Einsen um. Die Einsen liegen damit
+ * Dreht alle Sechsen des jüngsten Wurfs bis auf eine zu Einsen um. Die Einsen liegen damit
  * beiseite, die letzte Sechs muss neu gewürfelt werden.
  */
 export function flipSixes(turn: Turn): Turn {
   const { dice } = turn;
   if (dice === null || !canFlip(turn)) throw new RuleError('Umdrehen ist hier nicht erlaubt.');
-  const rest = ([2, 1, 0] as const).find((i) => dice[i] === 6 && !turn.aside[i])!;
-  const flips = (i: DieIndex) => dice[i] === 6 && i !== rest;
+  const rest = ([2, 1, 0] as const).find((i) => isFreshSix(turn, i))!;
+  const flips = (i: DieIndex) => isFreshSix(turn, i) && i !== rest;
   return {
     ...turn,
     dice: mapDice<Die>((i) => (flips(i) ? 1 : dice[i])),

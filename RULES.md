@@ -48,5 +48,5 @@ Diese Punkte regelt keines der Dokumente. Beim Spieltest prüfen:
 
 - Stechen um den Beginn: 1-1-1 zählt als Hausnummer 111, ist also der niedrigste Wurf.
 - Umdrehen (von Jan bestätigt): Bei zwei Sechsen wird eine zur Eins, bei drei Sechsen werden zwei zu Einsen. Die übrige Sechs muss zwingend neu gewürfelt werden. Deshalb geht es nur, solange noch ein Wurf übrig ist, nicht nach Stehenlassen oder Wurfstop und nie beim Aufdecken.
-- Umgedrehte Einsen liegen automatisch beiseite. Die Sechsen dürfen aus verschiedenen Würfen stammen, aber mindestens eine darf noch nicht beiseiteliegen, denn sie muss zurück in den Becher.
+- Umgedrehte Einsen liegen automatisch beiseite. Es zählen nur Sechsen aus demselben Wurf (von Jan bestätigt): Eine Sechs, die in einem früheren Wurf beiseitegelegt wurde, zählt nicht mit und bleibt eine Sechs.
 - Der Halbzeit-Chip ist nur eine Markierung. Ohne ihn läuft das Spiel genauso ab.

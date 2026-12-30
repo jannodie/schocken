@@ -66,10 +66,11 @@ export function rollOptions(
     const kept = INDICES.filter((i) => aside[i] || keep.includes(i));
     if (kept.length < 3) options.push({ flip: flipped, keep, cup: cupIds.get(keyOf(kept.map((i) => dice[i])))! });
   }
-  // Umdrehen wie in der Engine: Alle Sechsen bis auf eine freie werden zu Einsen.
-  const rest = [...INDICES].reverse().find((i) => dice[i] === 6 && !aside[i]);
-  if (mayFlip && mustReroll === null && rest !== undefined && dice.filter((d) => d === 6).length >= 2) {
-    const turned = (i: DieIndex) => dice[i] === 6 && i !== rest;
+  // Umdrehen wie in der Engine: Von den Sechsen dieses Wurfs werden alle bis auf eine zu Einsen.
+  const sixes = INDICES.filter((i) => dice[i] === 6 && !aside[i]);
+  const rest = sixes.at(-1);
+  if (mayFlip && mustReroll === null && rest !== undefined && sixes.length >= 2) {
+    const turned = (i: DieIndex) => sixes.includes(i) && i !== rest;
     const next = INDICES.map((i) => (turned(i) ? 1 : dice[i])) as unknown as Dice;
     options.push(...rollOptions(next, INDICES.map((i) => aside[i]! || turned(i)), rest, false, true));
   }

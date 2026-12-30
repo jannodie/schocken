@@ -23,6 +23,17 @@ describe('Sechsen umdrehen, alle 216 Würfe', () => {
     }
   });
 
+  it('zählt im 2. Wurf nur die Sechsen, die gerade gefallen sind', () => {
+    for (const dice of ALL_THROWS) for (const keep of [[0], [1], [2], [0, 1], [0, 2], [1, 2]] as const) {
+      const first = rollTurn(createTurn(3, true), [], fixedDice(...dice));
+      for (const a of FACES) for (const b of keep.length === 1 ? FACES : [1 as const]) {
+        const rolled = keep.length === 1 ? [a, b] : [a];
+        const turn = rollTurn(first, keep, fixedDice(...rolled));
+        expect(canFlip(turn), `${dice}, beiseite ${keep}, dann ${rolled}`).toBe(rolled.filter((d) => d === 6).length >= 2);
+      }
+    }
+  });
+
   it('macht aus zwei Sechsen eine Eins und aus dreien zwei; die übrige muss neu', () => {
     for (const dice of ALL_THROWS.filter((d) => d.filter((x) => x === 6).length >= 2)) {
       const before = rollTurn(createTurn(3, true), [], fixedDice(...dice));

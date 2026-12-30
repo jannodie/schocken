@@ -89,15 +89,19 @@ describe('Umdrehen', () => {
     expect(rollTurn(flipped, [], fixedDice(2, 5)).dice).toEqual([1, 2, 5]);
   });
 
-  it('eine beiseitegelegte Sechs wird zur Eins, die frische wird neu gewürfelt', () => {
+  it('eine beiseitegelegte Sechs zählt nicht mit', () => {
     const second = rollTurn(first(3, 4, 6), [2], fixedDice(6, 2));
-    expect(flipSixes(second)).toMatchObject({ dice: [6, 2, 1], mustReroll: 0, aside: [false, false, true] });
+    expect(canFlip(second)).toBe(false);
+    expect(() => flipSixes(second)).toThrow(RuleError);
   });
 
-  it('zwei beiseitegelegte Sechsen lassen sich nicht mehr umdrehen', () => {
-    expect(canFlip(rollTurn(first(6, 6, 2), [0, 1], fixedDice(3)))).toBe(false);
-    // Kommt eine frische Sechs dazu, geht es wieder.
-    expect(flipSixes(rollTurn(first(6, 6, 2), [0, 1], fixedDice(6)))).toMatchObject({ dice: [1, 1, 6], mustReroll: 2 });
+  it('zwei Sechsen aus demselben Wurf gehen auch neben einer beiseitegelegten, die bleibt eine Sechs', () => {
+    const second = rollTurn(first(3, 4, 6), [2], fixedDice(6, 6));
+    expect(flipSixes(second)).toMatchObject({ dice: [1, 6, 6], mustReroll: 1, aside: [true, false, true], flipped: [true, false, false] });
+  });
+
+  it('zwei beiseitegelegte Sechsen lassen sich nicht mehr umdrehen, auch nicht mit einer frischen', () => {
+    for (const third of [3, 6] as const) expect(canFlip(rollTurn(first(6, 6, 2), [0, 1], fixedDice(third)))).toBe(false);
   });
 
   it('ist im dritten Wurf verhindert', () => {
