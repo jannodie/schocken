@@ -20,7 +20,7 @@ Gleiche Hand: weniger Würfe gewinnt, danach wer zuerst aufgedeckt hat.
 1. Alle würfeln gemeinsam den 1. Wurf.
 2. Reihum, beginnend beim Startspieler, macht jeder seinen 2. und 3. Wurf. Jedem stehen 3 Würfe zu, man darf auch früher stehen lassen.
 3. Alle Ergebnisse bleiben stehen, bis jeder fertig ist. Das gilt auch bei Schock aus.
-4. Reihum wird aufgedeckt. Erst danach stehen Gewinner und Verlierer fest.
+4. Reihum wird aufgedeckt. Erst danach stehen Gewinner und Verlierer fest. Wessen Würfel schon offen liegen, muss nicht aufdecken: Die Hand zählt von selbst, sobald er an der Reihe wäre. Angetippt werden nur Becher mit verdeckten Würfeln (von Jan am 30.12.2026 entschieden).
 
 **Offene Würfe:** Den 1. und 2. Wurf jedes Spielers sieht der ganze Tisch, ebenso, welche Würfel er beiseitelegt und welche er neu würfelt (von Jan am 29.12.2026 entschieden). Auch wer früher stehen lässt, liegt offen.
 
@@ -47,5 +47,6 @@ Gleiche Hand: weniger Würfe gewinnt, danach wer zuerst aufgedeckt hat.
 Diese Punkte regelt keines der Dokumente. Beim Spieltest prüfen:
 
 - Stechen um den Beginn: 1-1-1 zählt als Hausnummer 111, ist also der niedrigste Wurf.
-- Umdrehen: Umgedrehte Einsen liegen automatisch beiseite. Die Sechsen dürfen aus verschiedenen Würfen stammen, aber mindestens eine darf noch nicht beiseiteliegen, denn sie muss zurück in den Becher. Bei drei Sechsen werden immer zwei umgedreht.
+- Umdrehen (von Jan bestätigt): Bei zwei Sechsen wird eine zur Eins, bei drei Sechsen werden zwei zu Einsen. Die übrige Sechs muss zwingend neu gewürfelt werden. Deshalb geht es nur, solange noch ein Wurf übrig ist, nicht nach Stehenlassen oder Wurfstop und nie beim Aufdecken.
+- Umgedrehte Einsen liegen automatisch beiseite. Die Sechsen dürfen aus verschiedenen Würfen stammen, aber mindestens eine darf noch nicht beiseiteliegen, denn sie muss zurück in den Becher.
 - Der Halbzeit-Chip ist nur eine Markierung. Ohne ihn läuft das Spiel genauso ab.

@@ -1,6 +1,6 @@
 import { chooseAction, type Level } from '@schocken/ai';
 import {
-  canStop, createGame, play, playerToAct,
+  canStop, createGame, play, playerToAct, playRound,
   type Action, type Chips, type Config, type DieIndex, type Game, type PlayerId, type Rng, type Round,
   type RoundResult, type Stage,
 } from '@schocken/engine';
@@ -95,8 +95,11 @@ export function act(session: Session, action: Action, rng: Rng): Session {
       ...next,
       recap: {
         stage: before.stage,
-        // Alle Würfel stehen seit Beginn der Aufdeckrunde fest.
-        round: before.half.round,
+        // Stehenlassen und Aufdecken würfeln nicht: So lässt sich die fertige Runde nachbilden.
+        // Ein Wurf beendet nie eine Runde, sein Becher bleibt ja erst einmal zu.
+        round: action.type === 'stay' || action.type === 'reveal'
+          ? playRound(before.half.round, action, before.config, rng)
+          : before.half.round,
         result,
         chips: half.chips,
         chipsBefore: before.half.chips,

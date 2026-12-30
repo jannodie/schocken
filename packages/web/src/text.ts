@@ -1,5 +1,6 @@
 import { chipValue, type ChipMove, type Config, type Hand, type HandKind, type PlayerId, type Stage } from '@schocken/engine';
 import type { Recap, Session } from './session.ts';
+import { hsMode } from './settings.ts';
 
 export const STAGE_NAME: Record<Stage, string> = {
   'half-1': '1. Halbzeit',
@@ -18,7 +19,7 @@ export function handName(hand: Hand): string {
     case 'schock': return `Schock ${hand.value}`;
     case 'general': return `General ${hand.value}`;
     case 'strasse': return `Straße ${hand.value - 2}-${hand.value - 1}-${hand.value}`;
-    case 'hausnummer': return `Hausnummer ${hand.value}`;
+    case 'hausnummer': return hsMode() ? 'H****SOHN' : `Hausnummer ${hand.value}`;
   }
 }
 

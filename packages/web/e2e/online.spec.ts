@@ -43,7 +43,7 @@ async function begin(pages: Page[]) {
 }
 
 const actionButtons = (page: Page) => page.locator('.actions:not([aria-busy=true]) button:enabled');
-const ORDER = ['Zurück in den Raum', 'Nächste Runde', '2. Halbzeit starten', 'Finale starten', 'Alle würfeln', 'deckt auf', 'zeigt die Hand', 'Würfel würfeln', 'Sechsen umdrehen'];
+const ORDER = ['Zurück in den Raum', 'Nächste Runde', '2. Halbzeit starten', 'Finale starten', 'Alle würfeln', 'deckt auf', 'Würfel würfeln', 'Sechsen umdrehen'];
 
 test('zwei Accounts auf zwei Geräten spielen eine komplette Partie', async ({ browser }) => {
   test.setTimeout(150_000);

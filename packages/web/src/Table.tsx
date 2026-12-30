@@ -10,6 +10,7 @@ import { botToAct, type Session } from './session.ts';
 import { StopCall, STOP_MS } from './StopCall.tsx';
 import type { Reward } from './wallet.ts';
 import { Gear } from './Gear.tsx';
+import { useHsMode } from './settings.ts';
 import { chipText, handName, handWorth, recapText, STAGE_NAME, throwCount } from './text.ts';
 
 /** So lange bleibt ein Spieler nach seinem letzten Wurf bzw. dem Aufdecken in der Mitte. */
@@ -68,6 +69,7 @@ const HOLD_MS = { rolled: HOLD_THROW_MS, revealed: HOLD_REVEAL_MS, stopped: STOP
 
 export function Table(props: Props) {
   const { session, viewer, onMenu } = props;
+  useHsMode();
   const { game, names, recap, event } = session;
   const next = recap ? null : playerToAct(game);
   const { shown, holding, skip } = useSpotlight(next, HOLD_MS[event?.type ?? 'rolled']);
@@ -148,7 +150,7 @@ export function Table(props: Props) {
         </div>
         <button className="gear" onClick={onMenu} aria-label="Menü"><Gear /></button>
       </header>
-      <div className={`ring${calling || (event?.type === 'revealed' && round.revealed.at(-1)?.hand.kind === 'schock-aus') ? ' is-hit' : ''}`} ref={ring} style={ringStyle}>
+      <div className={`ring${calling || (event?.type === 'revealed' && round.revealed.find((r) => r.player === event.player)?.hand.kind === 'schock-aus') ? ' is-hit' : ''}`} ref={ring} style={ringStyle}>
         <div className="tabletop" />
         <Seats session={session} players={players} round={round} chips={chips} open={open} shown={shown}
           chipsBefore={result ? recap!.chipsBefore : undefined} loser={result?.loser} winner={result?.winner} />
@@ -230,14 +232,15 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
           const forced = turn.mustReroll === i;
           const kept = keep.includes(i);
           const face = <DieFace key={locked ? 'fest' : turn.throws} value={value} />;
+          const lie = locked ? undefined : lying(`${player} ${turn.throws} ${i} ${turn.dice!.join('')}`, i);
           const className = `die-slot${acting && (locked || kept) ? ' is-kept' : ''}${locked ? ' was-aside' : ''}`;
-          if (!acting) return <div key={i} className={className}>{face}</div>;
+          if (!acting) return <div key={i} className={className} style={lie}>{face}</div>;
           const label = locked ? 'liegt fest' : forced ? 'muss neu' : kept ? 'beiseite' : 'nochmal';
           return mine ? (
-            <button key={i} className={className} disabled={locked || forced} aria-pressed={locked || kept} onClick={() => onToggle(i)}>
-              {face}<span>{label}</span>
+            <button key={i} className={className} style={lie} disabled={locked || forced} aria-pressed={locked || kept} onClick={() => onToggle(i)}>
+              {face}<span key={`text-${turn.throws}`}>{label}</span>
             </button>
-          ) : <div key={i} className={className}>{face}<span>{label}</span></div>;
+          ) : <div key={i} className={className} style={lie}>{face}<span key={`text-${turn.throws}`}>{label}</span></div>;
         })}
         {hidden > 0
           ? <Cup className="cup-big" label={hidden === 1 ? '1 verdeckter Würfel' : `${hidden} verdeckte Würfel`} />
@@ -254,16 +257,33 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
   );
 }
 
+/**
+ * Wie ein Würfel liegen bleibt: schief und etwas verrutscht. Nur Schmuck, aus Wurf und Platz
+ * berechnet, damit er beim Neuzeichnen nicht weiterrollt.
+ */
+function lying(seed: string, i: number): CSSProperties {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  const pick = (shift: number, span: number) => ((h >>> shift) % (2 * span + 1)) - span;
+  return { '--dr': `${pick(0, 22)}deg`, '--dx': `${pick(8, 5)}px`, '--dy': `${pick(16, 10)}px`, '--from': `${(1 - i) * 100}%` } as CSSProperties;
+}
+
 /** Der erste Spieler der Aufdeckrunde hat noch nichts, womit man vergleichen könnte. */
 const holdsOwnHand = (round: Round, player: PlayerId) =>
   round.revealed.every((r) => r.player === player);
 
-function HandList({ session, hands }: { session: Session; hands: Round['revealed'] }) {
+/** Mit `round` stehen auch die Würfel dabei. */
+function HandList({ session, hands, round }: { session: Session; hands: Round['revealed']; round?: Round }) {
   return (
     <ol className="hands" aria-label="Aufgedeckt">
-      {hands.map(({ player, hand, throws }) => (
-        <li key={player}>
+      {hands.map(({ player, hand, throws }, i) => (
+        <li key={player} style={{ '--i': i } as CSSProperties}>
           <span className="name">{session.names[player]}</span>
+          {round && (
+            <span className="mini-dice" aria-hidden="true">
+              {turnOf(round, player).dice!.map((d, j) => <DieFace key={j} value={d} />)}
+            </span>
+          )}
           <span>{handName(hand)}</span>
           <span className="sr">{throwCount(throws)}</span>
         </li>
@@ -274,10 +294,9 @@ function HandList({ session, hands }: { session: Session; hands: Round['revealed
 
 function RevealButton({ session, round, onAct }: PartProps) {
   const player = round.order[round.current]!;
-  const covered = turnOf(round, player).covered;
   return (
     <button className="primary" onClick={() => onAct({ type: 'reveal' })}>
-      {session.names[player]} {covered ? 'deckt auf' : 'zeigt die Hand'}
+      {session.names[player]} deckt auf
     </button>
   );
 }
@@ -296,7 +315,7 @@ function TurnActions({ session, round, onAct }: PartProps) {
         </button>
       </div>
       <div className="pair">
-        {canFlip(turn) && <button onClick={() => onAct({ type: 'flip' })}>Sechsen umdrehen</button>}
+        {canFlip(turn) && <button className="flip" onClick={() => onAct({ type: 'flip' })}>Sechsen umdrehen</button>}
         <button className="primary" disabled={!canRoll(turn) || rolling === 0} onClick={() => onAct({ type: 'roll', keep })}>
           {rolling === 0 ? 'Alle Würfel liegen beiseite' : rolling === 1 ? '1 Würfel würfeln' : `${rolling} Würfel würfeln`}
         </button>
@@ -308,14 +327,25 @@ function TurnActions({ session, round, onAct }: PartProps) {
 function recapParts({ session, onCloseRecap, onNewSetup, endLabel, reward }: Props) {
   const recap = session.recap!;
   const text = recapText(session, recap);
+  const { loser, schockAus } = recap.result;
+  const gained = (recap.chips.byPlayer[loser] ?? 0) - (recap.chipsBefore.byPlayer[loser] ?? 0);
   return {
     content: (
       <>
         <h2>{text.title}</h2>
-        <p>{chipText(recap, session.names)}</p>
-        {text.next && <p>{text.next}</p>}
+        {schockAus && <p className="shout">Schock aus!</p>}
+        {gained > 0 && (
+          <div className="haul" aria-hidden="true">
+            <strong>+{gained}</strong>
+            <span className="chip-stack">
+              {Array.from({ length: Math.min(gained, 8) }, (_, i) => <span key={i} className="chips" style={{ '--i': i } as CSSProperties} />)}
+            </span>
+          </div>
+        )}
+        {/* Sichtbar reichen Überschrift und Zahl, die Sätze bleiben für Vorleseprogramme. */}
+        <p className="sr">{chipText(recap, session.names)} {text.next}</p>
         {session.game.loser && reward && <p className="reward"><Coin /><strong>+{reward.coins} Münzen</strong> {reward.reason}</p>}
-        <HandList session={session} hands={recap.result.ranking} />
+        <HandList session={session} hands={recap.result.ranking} round={recap.round} />
       </>
     ),
     actions: (

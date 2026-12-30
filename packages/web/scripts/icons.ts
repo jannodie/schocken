@@ -1,4 +1,5 @@
-// Zeichnet das App-Icon: drei Einsen, also Schock aus, auf Walnuss. Aufruf: npm run icons
+// Zeichnet das App-Icon: drei Einsen, also Schock aus. Im Browser-Tab und in der Web-App frei auf durchsichtigem Grund,
+// auf dem iPhone, als rundes Android-Icon und in den Store-Projekten auf Walnuss. Aufruf: npm run icons
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
@@ -34,26 +35,36 @@ function chunk(type: string, data: Buffer): Buffer {
   return out;
 }
 
-/** Zeichnet auf `n` Punkte in der kürzeren Seite. Ohne `wood` liegen die Würfel auf dunklem Grund. */
-function draw(file: string, width: number, height: number, n: number, wood = true) {
+/**
+ * Zeichnet auf `n` Punkte in der kürzeren Seite. Grund ist Walnuss, dunkel oder
+ * durchsichtig ('clear', dann mit Alphakanal und ohne Schatten).
+ */
+function draw(file: string, width: number, height: number, n: number, background: 'wood' | 'dark' | 'clear' = 'wood') {
+  const wood = background === 'wood';
+  const channels = background === 'clear' ? 4 : 3;
   const pixel = Math.min(width, height) / n;
   const left = Math.floor((width / pixel - LOGO.width) / 2), top = Math.floor((height / pixel - LOGO.height) / 2);
-  const raw = Buffer.alloc(height * (width * 3 + 1));
+  const raw = Buffer.alloc(height * (width * channels + 1));
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     const px = Math.floor(x / pixel), py = Math.floor(y / pixel);
     const [r, g, b] = walnut(px, py);
     const ground: Rgb = wood ? [r + 22, g + 15, b + 11] : [12, 7, 5];
-    raw.set(logo(px - left, py - top) ?? (wood && logo(px - left - 1, py - top - 1) ? DARK : ground), y * (width * 3 + 1) + 1 + x * 3);
+    const die = logo(px - left, py - top);
+    const color = channels === 4
+      ? (die ? [...die, 255] : [0, 0, 0, 0])
+      : die ?? (wood && logo(px - left - 1, py - top - 1) ? DARK : ground);
+    raw.set(color, y * (width * channels + 1) + 1 + x * channels);
   }
   const head = Buffer.alloc(13);
-  head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head.set([8, 2, 0, 0, 0], 8);
+  head.writeUInt32BE(width, 0); head.writeUInt32BE(height, 4); head.set([8, channels === 4 ? 6 : 2, 0, 0, 0], 8);
   writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 }
 
 const web = fileURLToPath(new URL('../public/', import.meta.url));
+// iPhone und Android füllen Durchsichtiges selbst aus, dort bleibt das Walnussholz
 draw(`${web}icon-180.png`, 180, 180, 36);
-draw(`${web}icon-192.png`, 192, 192, 32);
-draw(`${web}icon-512.png`, 512, 512, 32);
+draw(`${web}icon-192.png`, 192, 192, 28, 'clear');
+draw(`${web}icon-512.png`, 512, 512, 28, 'clear');
 // Android schneidet dieses rund zu, deshalb mehr Rand
 draw(`${web}icon-rund.png`, 480, 480, 48);
 
@@ -63,6 +74,6 @@ for (const file of globSync(['ios/App/App/Assets.xcassets/**/*.png', 'android/ap
   const old = readFileSync(mobile + file);
   const width = old.readUInt32BE(16), height = old.readUInt32BE(20);
   // Android schneidet vom Vordergrund des Icons ringsum ein Drittel ab
-  if (file.includes('splash')) draw(mobile + file, width, height, 100, false);
+  if (file.includes('splash')) draw(mobile + file, width, height, 100, 'dark');
   else draw(mobile + file, width, height, file.includes('foreground') ? 60 : 32);
 }

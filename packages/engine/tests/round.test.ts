@@ -44,11 +44,11 @@ describe('Rundenablauf', () => {
   });
 
   it('aufgedeckt wird erst, wenn alle fertig sind, und zwar reihum', () => {
-    const waiting = run(opened(), [roll, roll], [...junk, ...junk]);
+    const waiting = run(opened(), [roll, roll, roll, roll], [...junk, ...junk, ...junk, ...junk]);
     expect(waiting.revealed).toEqual([]);
     expect(() => run(waiting, [reveal], [])).toThrow(RuleError);
 
-    let round = run(waiting, [stay, stay], []);
+    let round = run(waiting, [roll, roll], [...junk, ...junk]);
     for (const player of ['A', 'B', 'C']) {
       expect(round.phase).toBe('reveal');
       expect(currentPlayer(round)).toBe(player);
@@ -85,7 +85,7 @@ describe('Rundenablauf', () => {
     expect(round.phase).toBe('throws');
     expect(currentPlayer(round)).toBe('B');
     // B zieht mit Schock aus nach, braucht aber mehr Würfe; C verliert.
-    round = run(round, [roll, stay, roll, roll, reveal, reveal, reveal], [1, 1, 1, ...junk, ...junk], off);
+    round = run(round, [roll, stay, roll, roll, reveal], [1, 1, 1, ...junk, ...junk], off);
     const { result } = settleRound(round.revealed, { pot: 13, byPlayer: { A: 0, B: 0, C: 0 } }, config);
     expect(result).toMatchObject({ winner: 'A', loser: 'C', schockAus: true });
     expect(round.revealed[1]!.hand).toEqual(hands.schockAus);

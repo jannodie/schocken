@@ -4,7 +4,7 @@ import {
 import { useState, type RefObject } from 'react';
 import { DieFace } from './Dice.tsx';
 import { Rules } from './Rules.tsx';
-import { applySize, loadSize, SIZES } from './settings.ts';
+import { applySize, loadSize, setHsMode, SIZES, useHsMode } from './settings.ts';
 import type { Session } from './session.ts';
 
 interface Rank {
@@ -60,6 +60,7 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'm
 }) {
   const [view, setView] = useState<View>(start);
   const [size, setSize] = useState(loadSize);
+  const hs = useHsMode();
   const { config, stage } = session?.game ?? { config: PRESETS.standard, stage: 'half-1' as const };
   const own = session && openHand(session);
   const close = () => dialog.current?.close();
@@ -109,16 +110,28 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'm
       ) : (
         <>
           <h2 id="menu-title" className="menu-title">Menü</h2>
-          <div className="menu-links">
-            <button onClick={() => setView('hands')}>Hände<span aria-hidden="true">&gt;</span></button>
-            <button onClick={() => setView('rules')}>Regeln<span aria-hidden="true">&gt;</span></button>
+          <div className="menu-tiles">
+            <button className="stay" onClick={() => setView('hands')}>
+              <span className="mini-dice" aria-hidden="true"><DieFace value={1} /><DieFace value={1} /><DieFace value={1} /></span>
+              Hände
+            </button>
+            <button className="flip" onClick={() => setView('rules')}>
+              <span className="book" aria-hidden="true">?</span>
+              Regeln
+            </button>
           </div>
+          <div className="settings">
           <label className="size">
             <span>Größe<strong>{SIZES[size]}</strong></span>
             <input type="range" min="0" max={SIZES.length - 1} step="1" value={size} aria-valuetext={SIZES[size]}
               onChange={(e) => { const next = Number(e.target.value); setSize(next); applySize(next); }} />
             <span className="ticks" aria-hidden="true">{SIZES.map((name) => <small key={name}>{name}</small>)}</span>
           </label>
+          <label className="check">
+            <span>HS-Modus<small>Hausnummern heißen „H****SOHN“</small></span>
+            <input type="checkbox" checked={hs} onChange={(e) => setHsMode(e.target.checked)} />
+          </label>
+          </div>
           <div className="pair">
             <button className="primary" onClick={close}>{session ? 'Weiterspielen' : 'Schließen'}</button>
             {onQuit && <button className="quiet" onClick={() => setView('quit')}>{quit.label}</button>}

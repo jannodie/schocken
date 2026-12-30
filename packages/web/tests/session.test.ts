@@ -1,4 +1,4 @@
-import { canStop, compareHands, createRng, currentTurn, playerToAct, recognizeHand, type Action, type Rng } from '@schocken/engine';
+import { canStay, canStop, compareHands, createRng, currentTurn, playerToAct, rankHands, recognizeHand, type Action, type Rng } from '@schocken/engine';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -243,5 +243,31 @@ describe('Münzen und Skins', () => {
       const src = new URL(`../../${dir}/src/`, import.meta.url);
       for (const file of readdirSync(src)) expect(readFileSync(new URL(file, src), 'utf8'), file).not.toMatch(/skin|wallet|coins/i);
     }
+  });
+});
+
+describe('Rundenende ohne Antippen', () => {
+  it('das Ergebnis zeigt immer die fertige Runde, egal welcher Zug sie beendet', () => {
+    const endedBy = new Set<Action['type']>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const rng = createRng(seed);
+      let s = newSession(['A', 'B', 'C'], { starterLock: seed % 2 > 0 }, rng);
+      let last: Action['type'] = 'roll-all';
+      for (let i = 0; i < 40 && !s.recap; i++) {
+        const { round } = s.game.half;
+        const action: Action = round.phase === 'first-roll' ? { type: 'roll-all' }
+          : round.phase === 'reveal' ? { type: 'reveal' }
+          : canStay(currentTurn(round)) && (currentTurn(round).throws >= 2 || rng() < 0.5) ? { type: 'stay' } : { type: 'roll' };
+        last = action.type;
+        s = act(s, action, rng);
+      }
+      const recap = s.recap!;
+      endedBy.add(last);
+      expect(recap.round.phase).toBe('done');
+      expect(recap.round.revealed).toHaveLength(3);
+      expect(recap.round.turns.every((t) => t.done)).toBe(true);
+      expect(rankHands(recap.round.revealed)).toEqual(recap.result.ranking);
+    }
+    expect([...endedBy].sort()).toEqual(['reveal', 'stay']);
   });
 });

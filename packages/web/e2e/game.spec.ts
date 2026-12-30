@@ -44,7 +44,7 @@ test('eine komplette Partie ist durchspielbar', async ({ page }) => {
   const seen = new Set<string>();
   const order = [
     'Nächste Runde', '2. Halbzeit starten', 'Finale starten', 'Alle würfeln',
-    'deckt auf', 'zeigt die Hand', 'Sechsen umdrehen', 'Wurfstop', 'Würfel würfeln',
+    'deckt auf', 'Sechsen umdrehen', 'Stehen lassen', 'Würfel würfeln',
   ];
   let turns = 0;
   for (; turns < 3000; turns++) {
@@ -52,14 +52,14 @@ test('eine komplette Partie ist durchspielbar', async ({ page }) => {
     if (await button(page, 'Nochmal spielen').isVisible()) break;
     const labels = await page.locator('.actions button:enabled').allTextContents();
     const options = order.filter((o) => labels.some((l) => l.includes(o)));
-    // Wurfstop nur ab und zu, sonst käme der normale Ablauf nie dran.
-    const pick = options.find((o) => o !== 'Wurfstop' || turns % 3 === 0);
+    // Stehenlassen nur ab und zu, sonst käme der normale Ablauf nie dran.
+    const pick = options.find((o) => o !== 'Stehen lassen' || turns % 3 === 0);
     if (!pick) throw new Error(`Keine Aktion möglich: ${labels.join(', ')}`);
     seen.add(pick);
     await page.locator('.actions button:enabled', { hasText: pick }).click();
   }
   await expect(page.getByRole('heading', { name: /verliert das Spiel/ })).toBeVisible();
-  for (const label of ['Wurfstop', 'Würfel würfeln', '2. Halbzeit starten']) expect(seen).toContain(label);
+  for (const label of ['Stehen lassen', 'Würfel würfeln', '2. Halbzeit starten']) expect(seen).toContain(label);
   await button(page, 'Nochmal spielen').click();
   await expect(button(page, '1. Halbzeit starten')).toBeVisible();
   expect(errors).toEqual([]);
@@ -114,8 +114,8 @@ test('Stehenlassen ist beim Startspieler der Wurfstop, die anderen bleiben verde
   await expect(button(page, /Stehen lassen/)).toContainText('Wurfstop: alle höchstens 1 Wurf');
   await button(page, /Stehen lassen/).click();
   await settle(page);
-  await button(page, /zeigt die Hand/).click();
-  await expect(page.locator('.actions button')).toHaveCount(0);
+  // Der Startspieler liegt offen und zählt von selbst, angetippt wird nur der verdeckte Becher.
+  await expect(button(page, /zeigt die Hand/)).toHaveCount(0);
   await button(page, /deckt auf/).click();
   await button(page, /Nächste Runde|Halbzeit starten/).click();
   await settle(page);
@@ -204,7 +204,7 @@ test('Wurfstop-Overlay verschwindet von selbst, auch ohne Animationen', async ({
   await button(page, /Stehen lassen/).click();
   await expect(page.locator('.stop-call')).toBeVisible();
   await expect(page.locator('.stop-call')).toHaveCount(0);
-  await expect(button(page, /zeigt die Hand/)).toBeVisible();
+  await expect(button(page, /deckt auf/)).toBeVisible();
 });
 
 test('Abbrechen fragt erst nach', async ({ page }) => {
@@ -437,7 +437,6 @@ test('das Rundenergebnis kommt als Popup über den Tisch', async ({ page }) => {
   await settle(page);
   await button(page, /Stehen lassen/).click();
   await settle(page);
-  await button(page, /zeigt die Hand/).click();
   await button(page, /deckt auf/).click();
   const popup = page.getByRole('dialog', { name: 'Ergebnis' });
   await expect(popup).toBeVisible();

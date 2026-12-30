@@ -27,6 +27,7 @@ export type Action =
  * - first-roll: Alle würfeln gemeinsam den 1. Wurf.
  * - throws: Reihum macht jeder seine restlichen Würfe.
  * - reveal: Reihum wird aufgedeckt. Erst danach steht das Ergebnis fest.
+ *   Was offen auf dem Tisch liegt, zählt von selbst; angetippt wird nur, was unter dem Becher liegt.
  */
 export type RoundPhase = 'first-roll' | 'throws' | 'reveal' | 'done';
 
@@ -111,7 +112,7 @@ export function tableDice(round: Round, index: number, revealed: boolean): reado
 function withTurns(round: Round, turns: readonly Turn[]): Round {
   const next = turns.findIndex((turn) => !turn.done);
   return next < 0
-    ? { ...round, turns, phase: 'reveal', current: 0 }
+    ? revealOpen({ ...round, turns, phase: 'reveal', current: 0 })
     : { ...round, turns, phase: 'throws', current: next };
 }
 
@@ -123,6 +124,16 @@ function reveal(round: Round): Round {
   return revealed.length === round.order.length
     ? { ...round, revealed, phase: 'done' }
     : { ...round, revealed, current: round.current + 1 };
+}
+
+/**
+ * Deckt offene Hände auf, bis ein Becher mit verdeckten Würfeln dran ist. Die
+ * Reihenfolge bleibt die am Tisch, sie entscheidet bei völligem Gleichstand.
+ */
+function revealOpen(round: Round): Round {
+  let next = round;
+  while (next.phase === 'reveal' && !visibleDice(currentTurn(next), false).includes(null)) next = reveal(next);
+  return next;
 }
 
 const PHASE_OF: Record<Action['type'], RoundPhase> = {
@@ -153,7 +164,7 @@ export function playRound(round: Round, action: Action, config: Config, rng: Rng
       return withTurns(round, round.turns.map((t, i) => (i === round.current ? stayed : limitTurn(t, stayed.throws))));
     }
     case 'reveal':
-      return reveal(round);
+      return revealOpen(reveal(round));
   }
 }
 
