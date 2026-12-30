@@ -201,6 +201,29 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
   const hand = hidden === 0 && turn.mustReroll === null ? recognizeHand(turn.dice!, turn.direct) : null;
   // Den jüngsten Wurf zeigen die großen Würfel, außer nach dem Umdrehen: Dann sieht man hier noch die Sechsen.
   const earlier = turn.history.slice(0, turn.mustReroll === null ? -1 : undefined);
+  const open3 = ([0, 1, 2] as const).filter((i) => dice[i] != null);
+  const thrown = open3.filter((i) => !turn.aside[i]);
+  const parked = open3.filter((i) => turn.aside[i]);
+
+  const slot = (i: 0 | 1 | 2, place: number, group: readonly number[]) => {
+    const value = dice[i]!;
+    const locked = turn.aside[i];
+    const forced = turn.mustReroll === i;
+    const kept = keep.includes(i);
+    const face = <DieFace key={locked ? 'fest' : turn.throws} value={value} />;
+    // Die Lage stammt aus dem Wurf, in dem der Würfel gefallen ist, und bleibt beim Beiseitelegen.
+    let last = turn.history.length - 1;
+    while (last > 0 && turn.history[last]!.aside[i]) last--;
+    const lie = lying(`${player} ${last + 1} ${i} ${turn.history[last]!.dice.join('')}`, (group.length - 1) / 2 - place);
+    const className = `die-slot${acting && (locked || kept) ? ' is-kept' : ''}${locked ? ' was-aside' : ''}`;
+    if (!acting) return <div key={i} className={className} style={lie}>{face}</div>;
+    const label = locked ? 'liegt fest' : forced ? 'muss neu' : kept ? 'beiseite' : 'nochmal';
+    return mine ? (
+      <button key={i} className={className} style={lie} disabled={locked || forced} aria-pressed={locked || kept} onClick={() => onToggle(i)}>
+        {face}<span key={`text-${turn.throws}`}>{label}</span>
+      </button>
+    ) : <div key={i} className={className} style={lie}>{face}<span key={`text-${turn.throws}`}>{label}</span></div>;
+  };
 
   return (
     <>
@@ -224,28 +247,16 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
           })}
         </ol>
       )}
-      <div className={`dice${event ? ` just-${event}` : ''}`} role="group" aria-label={`Würfel von ${session.names[player]}`}>
-        {([0, 1, 2] as const).map((i) => {
-          const value = dice[i];
-          if (value == null) return null;
-          const locked = turn.aside[i];
-          const forced = turn.mustReroll === i;
-          const kept = keep.includes(i);
-          const face = <DieFace key={locked ? 'fest' : turn.throws} value={value} />;
-          const lie = locked ? undefined : lying(`${player} ${turn.throws} ${i} ${turn.dice!.join('')}`, i);
-          const className = `die-slot${acting && (locked || kept) ? ' is-kept' : ''}${locked ? ' was-aside' : ''}`;
-          if (!acting) return <div key={i} className={className} style={lie}>{face}</div>;
-          const label = locked ? 'liegt fest' : forced ? 'muss neu' : kept ? 'beiseite' : 'nochmal';
-          return mine ? (
-            <button key={i} className={className} style={lie} disabled={locked || forced} aria-pressed={locked || kept} onClick={() => onToggle(i)}>
-              {face}<span key={`text-${turn.throws}`}>{label}</span>
-            </button>
-          ) : <div key={i} className={className} style={lie}>{face}<span key={`text-${turn.throws}`}>{label}</span></div>;
-        })}
-        {hidden > 0
-          ? <Cup className="cup-big" label={hidden === 1 ? '1 verdeckter Würfel' : `${hidden} verdeckte Würfel`} />
-          : event && <Cup key={`${event}-${turn.throws}`} className="cup-big cup-over" />}
-        {hand && event && <HandBurst key={`burst-${event}-${turn.throws}`} hand={hand} />}
+      <div className={`dice${event ? ` just-${event}` : ''}${parked.length ? ' has-parked' : ''}`} role="group" aria-label={`Würfel von ${session.names[player]}`}
+        style={{ '--free': Math.max(3 - parked.length, 1.5), '--held': parked.length } as CSSProperties}>
+        <div className="rolling">
+          {thrown.map(slot)}
+          {hidden > 0
+            ? <Cup className="cup-big" label={hidden === 1 ? '1 verdeckter Würfel' : `${hidden} verdeckte Würfel`} />
+            : event && <Cup key={`${event}-${turn.throws}`} className="cup-big cup-over" />}
+          {hand && event && <HandBurst key={`burst-${event}-${turn.throws}`} hand={hand} />}
+        </div>
+        {parked.length > 0 && <div className="parked">{parked.map(slot)}</div>}
       </div>
       {hand && <p className="hand"><strong className={`is-${hand.kind}`}>{hand.kind === 'hausnummer' ? handName(hand) : <JumpText>{handName(hand)}</JumpText>}</strong><span>{handWorth(hand, session.game.config, session.game.stage)}</span></p>}
       {hidden > 0 && <p>{turn.throws}. Wurf verdeckt</p>}
@@ -259,13 +270,13 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
 
 /**
  * Wie ein Würfel liegen bleibt: schief und etwas verrutscht. Nur Schmuck, aus Wurf und Platz
- * berechnet, damit er beim Neuzeichnen nicht weiterrollt.
+ * berechnet, damit er beim Neuzeichnen nicht weiterrollt. `from` ist der Weg vom Becher in Würfelbreiten.
  */
-function lying(seed: string, i: number): CSSProperties {
+function lying(seed: string, from: number): CSSProperties {
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const pick = (shift: number, span: number) => ((h >>> shift) % (2 * span + 1)) - span;
-  return { '--dr': `${pick(0, 22)}deg`, '--dx': `${pick(8, 5)}px`, '--dy': `${pick(16, 10)}px`, '--from': `${(1 - i) * 100}%` } as CSSProperties;
+  return { '--dr': `${pick(0, 22)}deg`, '--dx': `${pick(8, 3)}px`, '--dy': `${pick(16, 5)}px`, '--from': `${from * 100}%` } as CSSProperties;
 }
 
 /** Der erste Spieler der Aufdeckrunde hat noch nichts, womit man vergleichen könnte. */

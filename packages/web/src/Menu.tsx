@@ -116,7 +116,7 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'm
               Hände
             </button>
             <button className="flip" onClick={() => setView('rules')}>
-              <span className="book" aria-hidden="true">?</span>
+              <RulesIcon />
               Regeln
             </button>
           </div>
@@ -128,7 +128,7 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'm
             <span className="ticks" aria-hidden="true">{SIZES.map((name) => <small key={name}>{name}</small>)}</span>
           </label>
           <label className="check">
-            <span>HS-Modus<small>Hausnummern heißen „H****SOHN“</small></span>
+            <span>HS-Modus<small>2-2-1 heißt dann „H****SOHN“</small></span>
             <input type="checkbox" checked={hs} onChange={(e) => setHsMode(e.target.checked)} />
           </label>
           </div>
@@ -139,5 +139,15 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'm
         </>
       )}
     </dialog>
+  );
+}
+
+/** Fragezeichen auf einem Blatt, in Pixeln: Ein Schriftzeichen saß je nach Größe schief. */
+function RulesIcon() {
+  return (
+    <svg className="book" viewBox="0 0 10 10" shapeRendering="crispEdges" aria-hidden="true">
+      <path fill="var(--ivory)" d="M1 0h8v1h1v8H9v1H1V9H0V1h1z" />
+      <path fill="var(--on-brass)" d="M3 2h4v1h1v2H7v1H6v1H4V5h1V4h1V3H4v1H3zM4 8h2v1H4z" />
+    </svg>
   );
 }

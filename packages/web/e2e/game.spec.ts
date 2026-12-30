@@ -82,7 +82,9 @@ test('1. und 2. Wurf sind offen, der 3. bleibt bis zum Aufdecken unter dem Beche
   await expect(slots.first()).toHaveAttribute('aria-pressed', 'true');
   await button(page, '2 Würfel würfeln').click();
   await settle(page);
-  await expect(slots.first()).toBeDisabled();
+  // Beiseitegelegte Würfel rücken nach rechts, weg vom Becher.
+  await expect(slots.last()).toBeDisabled();
+  await expect(page.locator('.parked .die-slot')).toHaveCount(1);
   // Der 1. Wurf bleibt stehen: ein Würfel behalten, zwei neu gewürfelt.
   await expect(stage.locator('.history li')).toHaveCount(1);
   await expect(stage.locator('.was-kept')).toHaveCount(1);

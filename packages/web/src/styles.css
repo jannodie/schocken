@@ -117,7 +117,6 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .bar .quiet { padding-inline: var(--s2); }
 .bar .quiet { margin-left: auto; }
 /* Achteck in Pixelstufen, für runde Dinge */
-.half-chip { clip-path: polygon(25% 0, 75% 0, 75% 8%, 90% 8%, 90% 25%, 100% 25%, 100% 75%, 90% 75%, 90% 92%, 75% 92%, 75% 100%, 25% 100%, 25% 92%, 10% 92%, 10% 75%, 0 75%, 0 25%, 10% 25%, 10% 8%, 25% 8%); }
 /* Jeton aus Pixeln (chip.svg), die Zahl steht in der Mitte */
 .chips {
   display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0;
@@ -155,14 +154,16 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .seat .cup.is-lying { transform: rotate(-105deg); }
 .seat .chips { min-width: calc(30px * var(--k)); height: calc(30px * var(--k)); border-width: 2px; }
 .gain { color: var(--red-soft); font-weight: 700; animation: rise 480ms var(--ease); }
+/* Goldener Jeton aus Pixeln (half-chip.svg), größer als die Schrift daneben */
 .half-chip {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; border: 3px dashed var(--on-brass);
-  background: var(--brass); color: var(--on-brass); font-size: 0.75rem; font-weight: 800; line-height: 1;
+  display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px;
+  background: url(./half-chip.svg) center / 100% 100% no-repeat; color: #3d2405; font-size: 1.125rem; font-weight: 400; line-height: 1;
+  text-shadow: none; filter: drop-shadow(0 3px 0 hsl(160 60% 3% / 0.6));
 }
 /* Sitzt auf der Ecke des Platzes, direkt vor dem Namen */
-.seat .half-chip { position: absolute; top: -12px; left: -4px; }
-.seat.has-half .name { padding-left: 20px; }
-.stage h2 .half-chip { margin-right: var(--s2); vertical-align: 2px; }
+.seat .half-chip { position: absolute; z-index: 1; top: -20px; left: -14px; width: calc(36px * var(--k)); height: calc(36px * var(--k)); }
+.seat.has-half .name { padding-left: 18px; }
+.stage h2 .half-chip { width: 32px; height: 32px; margin: -6px var(--s2) -6px 0; font-size: 1rem; vertical-align: middle; }
 .under { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
 .mini-dice { display: inline-flex; flex: none; align-items: center; gap: 3px; min-height: 18px; }
 .mini-dice .die { width: 24px; }
@@ -209,12 +210,17 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .was-kept .die { outline: 2px solid var(--brass); outline-offset: 1px; }
 .was-rolled { opacity: 0.45; }
 
-.dice { position: relative; display: flex; justify-content: center; align-items: center; gap: var(--s1); width: 100%; min-height: 104px; }
+.dice { display: flex; justify-content: center; align-items: center; gap: var(--s4); width: 100%; min-height: 104px; }
+/* In der Mitte, was im Becher ist; was beiseiteliegt, ganz rechts und damit nie hinter dem Becher */
+.rolling { position: relative; display: flex; flex: 3 1 0; justify-content: center; align-items: center; align-self: stretch; gap: var(--s1); min-width: 0; }
+.parked { display: flex; flex: 0 1 0; justify-content: flex-end; align-items: center; gap: var(--s1); min-width: 0; }
+.has-parked .rolling { flex-grow: var(--free); }
+.has-parked .parked { flex-grow: var(--held); }
 .die-slot {
-  display: grid; justify-items: center; gap: var(--s1); flex: 1 1 0; max-width: 88px; min-width: 0; padding: var(--s2) 0;
+  display: grid; justify-items: center; gap: var(--s1); flex: 1 1 0; max-width: 108px; min-width: 0; padding: var(--s1) 4px;
   margin: 0; background: none; box-shadow: none !important; border: 3px solid transparent; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap;
 }
-.die-slot .die { width: min(var(--die), 84%); margin-bottom: 3px; }
+.die-slot .die { width: min(var(--die), 74%); margin-block: 3px 4px; }
 .die-slot:disabled { opacity: 1; }
 .die-slot.is-kept { border-color: var(--brass); color: var(--brass); }
 .die { display: block; }
@@ -228,7 +234,7 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .just-rolled .cup-big { animation: shake 480ms var(--ease); }
 .just-rolled .cup-over { animation: shake 380ms var(--ease), lift 280ms 380ms var(--ease) both; }
 .just-revealed .cup-over { animation: lift 420ms var(--ease) both; }
-.die-slot:not(.was-aside) .die { transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--dr, 0deg)); }
+.die-slot .die { transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--dr, 0deg)); }
 .just-rolled .die-slot:not(.was-aside) .die { animation: tumble 620ms 380ms both; }
 .just-revealed .die-slot:not(.was-aside) .die { animation: tumble 560ms 140ms both; }
 /* Beschriftung erst, wenn die Würfel liegen: So läuft der Becher über nichts Lesbares. */
@@ -345,7 +351,7 @@ small { display: block; font-size: 0.75rem; font-weight: 400; }
 
 dialog { width: min(100% - 32px, 420px); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 dialog[open] { display: grid; gap: var(--s3); }
-dialog::backdrop { background: hsl(160 60% 4% / 0.7); }
+dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 /* Online */
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
 .stack label { font-weight: 600; }
@@ -674,13 +680,6 @@ dialog, .menu, .result-card {
 .menu-title { justify-self: stretch; padding: var(--s1) var(--s3) var(--s2); border-radius: var(--radius); background: var(--brass); color: var(--on-brass); text-align: center; font-size: 1.5rem; box-shadow: 0 4px 0 hsl(32 70% 32%); }
 
 /* Ergebnis: Banner oben, Strahlen dahinter, die Hände als Treppchen */
-.result { overflow: hidden; }
-.result::before {
-  content: ''; position: absolute; top: 50%; left: 50%; width: 220vmax; height: 220vmax; translate: -50% -50%;
-  background: repeating-conic-gradient(hsl(42 85% 62% / 0.13) 0 9deg, transparent 9deg 24deg);
-  mask-image: radial-gradient(closest-side, black 10%, transparent 70%); animation: turn 40s linear infinite; pointer-events: none;
-}
-@keyframes turn { to { rotate: 1turn; } }
 .result-card { position: relative; padding-top: 0; }
 .result-card h2 {
   justify-self: stretch; margin: 0 calc(-1 * var(--s4)); padding: var(--s3) var(--s3) var(--s4);
@@ -704,7 +703,7 @@ dialog, .menu, .result-card {
   .result-card h2 { padding-block: var(--s1) var(--s2); font-size: 1.25rem; }
   .result-card .hands { gap: var(--s1); }
 }
-@media (prefers-reduced-motion: reduce) { .seat.is-shown, .result::before, .result-card .hands li { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .seat.is-shown, .result-card .hands li { animation: none; } }
 /* Wo die Höhe knapp ist, wird die Punktetafel zur flachen Leiste */
 @media (max-height: 600px) {
   .stage .hand { display: flex; align-items: baseline; gap: var(--s2); padding: 0 var(--s3) 2px; border-width: 2px; }
@@ -722,12 +721,11 @@ dialog, .menu, .result-card {
 @keyframes invite { 50% { filter: brightness(1.22); } }
 
 /* Menü: Kacheln und ein Einstellungsfach, das Banner wie beim Ergebnis */
-dialog::backdrop { background: repeating-conic-gradient(from 8deg at 50% 50%, hsl(42 70% 45% / 0.16) 0 9deg, transparent 9deg 24deg), hsl(160 60% 4% / 0.82); }
 .menu-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
 .menu-tiles button { display: grid; justify-items: center; gap: var(--s1); padding: var(--s3) var(--s2); }
 .menu-tiles .mini-dice { min-height: 30px; }
 .menu-tiles .mini-dice .die { width: 28px; }
-.book { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--ivory); color: var(--on-brass); font-size: 1.375rem; }
+.book { width: 30px; height: 30px; }
 .settings { display: grid; gap: var(--s2); padding: var(--s2) var(--s2) var(--s3); border: 3px solid hsl(160 40% 8%); border-radius: var(--radius); background: hsl(160 40% 10% / 0.6); }
 .size input { appearance: none; height: 30px; background: transparent; }
 .size input::-webkit-slider-runnable-track { height: 14px; border: 3px solid hsl(160 40% 6%); border-radius: 999px; background: linear-gradient(90deg, var(--line) 0 4px, transparent 4px calc(50% - 2px), var(--line) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px) calc(100% - 4px), var(--line) calc(100% - 4px)), hsl(160 30% 24%); }
@@ -760,4 +758,20 @@ dialog::backdrop { background: repeating-conic-gradient(from 8deg at 50% 50%, hs
 @media (max-height: 500px) { .haul strong { font-size: 2rem; } .chip-stack .chips { width: 28px; height: 28px; } .shout { font-size: 1.25rem; } }
 @media (max-height: 700px), (max-width: 359px) {
   .table .actions { gap: var(--s1); padding-top: var(--s1); }
+}
+/* Würfelfeld nur so hoch wie nötig, damit unter der Hand nichts hinter den Knöpfen verschwindet */
+@media (min-width: 700px) and (min-height: 640px) and (max-height: 900px) {
+  .stage { gap: var(--s1); padding-top: calc(var(--s4) + var(--u) * 40); }
+  .stage .dice { min-height: calc(var(--u) * 100); }
+  .stage .hand { padding-block: 0 var(--s1); }
+  .table .actions { min-height: calc(var(--u) * 140); }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .stage { gap: 0; }
+  .stage .dice { min-height: 56px; }
+  .die-slot { gap: 0; padding-block: 0; border-width: 2px; }
+  .die-slot .die { margin-block: 2px 1px; }
+  .stage h2 .half-chip { width: 26px; height: 26px; font-size: 0.875rem; }
+  .history .die { width: 18px; }
+  .stage .hint { font-size: 0.75rem; }
 }

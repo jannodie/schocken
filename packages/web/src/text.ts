@@ -19,7 +19,7 @@ export function handName(hand: Hand): string {
     case 'schock': return `Schock ${hand.value}`;
     case 'general': return `General ${hand.value}`;
     case 'strasse': return `Straße ${hand.value - 2}-${hand.value - 1}-${hand.value}`;
-    case 'hausnummer': return hsMode() ? 'H****SOHN' : `Hausnummer ${hand.value}`;
+    case 'hausnummer': return hand.value === 221 && hsMode() ? 'H****SOHN' : `Hausnummer ${hand.value}`;
   }
 }
 

@@ -23,7 +23,7 @@ export function applySize(size: number) {
   } catch { /* Ohne Speicher gilt sie bis zum Neuladen. */ }
 }
 
-/** HS-Modus: Aus jeder angesagten Hausnummer wird ein Kneipenwort. */
+/** HS-Modus: Die Hausnummer 2-2-1 bekommt ein Kneipenwort. */
 const HS_STORE = 'schocken.hs';
 const listeners = new Set<() => void>();
 let hs: boolean = (() => {
