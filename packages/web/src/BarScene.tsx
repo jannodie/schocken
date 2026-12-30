@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { drawDust, lightLayers } from './barLight.ts';
 import { drawCounter, drawKeeper, drawLamps, drawWall } from './barScene.ts';
 
 const FRAME_MS = 140;
@@ -19,6 +20,8 @@ export function BarScene() {
     // Wand und Lampen ändern sich nicht, deshalb liegen sie auf einer eigenen Leinwand.
     const wall = document.createElement('canvas');
     let bar = 0;
+    let lampY = 0;
+    let light: ReturnType<typeof lightLayers> | undefined;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
 
     const paint = () => {
@@ -31,6 +34,13 @@ export function BarScene() {
         wipe: busy ? WIPE[frame % WIPE.length]! : 0, blink: frame % 34 === 33, breath: frame % 22 < 11 ? 0 : 1,
       });
       drawCounter(context, canvas.width, canvas.height, bar, Math.floor(frame / 2));
+      if (!light) return;
+      context.globalCompositeOperation = 'multiply';
+      context.drawImage(light.shade, 0, 0);
+      context.globalCompositeOperation = 'screen';
+      context.drawImage(light.glow, 0, 0);
+      context.globalCompositeOperation = 'source-over';
+      drawDust(context, canvas.width, bar, lampY, frame);
     };
     const layout = () => {
       const { width, height } = home.getBoundingClientRect();
@@ -44,7 +54,9 @@ export function BarScene() {
       bar = Math.floor(counter / pixel) - 20;
       const back = wall.getContext('2d')!;
       drawWall(back, wall.width, bar);
-      drawLamps(back, wall.width, bar, Math.round(bar * 0.24));
+      lampY = Math.round(bar * 0.24);
+      drawLamps(back, wall.width, lampY);
+      light = lightLayers(wall.width, wall.height, bar, lampY);
       paint();
     };
     const observer = new ResizeObserver(layout);

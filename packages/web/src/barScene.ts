@@ -1,3 +1,4 @@
+import { lampSpots, reflect, tint } from './barLight.ts';
 import { walnut } from './wood.ts';
 
 /** Zeichnet die Kneipe für das Hauptmenü, Pixel für Pixel. Alle Maße sind Bildpunkte der kleinen Leinwand. */
@@ -89,28 +90,33 @@ export function drawWall(c: Ctx, W: number, bar: number) {
     }
     box(c, 0, y, W, 1, '#8a5a38');
     box(c, 0, y + 1, W, 3, '#4f3423');
-    box(c, 0, y + 4, W, 2, 'rgba(0,0,0,0.45)');
+    // Das Brett wirft Schatten auf die Reihe darunter
+    tint(c, [0, y + 4, W, 14], [8, 4, 6], 0.75, (_, py) => 1 - (py - y - 4) / 14);
   }
   // Pfosten gliedern die Wand
   for (let x = cx - 58; x > -8; x -= 116) for (const at of [x, 2 * cx - x - 5]) {
     box(c, at, 0, 5, bar, '#3a2419'); box(c, at, 0, 1, bar, '#6b472f'); box(c, at + 4, 0, 1, bar, '#1f120c');
+    // In den Winkeln neben dem Pfosten sammelt sich Schatten
+    tint(c, [at - 6, 0, 6, bar], [8, 4, 6], 0.55, (px) => (px - at + 7) / 7);
+    tint(c, [at + 5, 0, 9, bar], [8, 4, 6], 0.65, (px) => 1 - (px - at - 5) / 9);
   }
   // Die Wand tritt zurück, damit der Barkeeper vorn steht
   box(c, 0, 0, W, bar, 'rgba(14,8,6,0.36)');
   for (let i = 0; i < 6; i++) box(c, 0, 0, W, 34 - i * 5, 'rgba(10,6,4,0.16)');
+  // Dunkler Saum, wo die Wand hinter dem Tresen verschwindet, und der Schatten des Wirts
+  tint(c, [0, bar - 14, W, 14], [8, 4, 6], 0.6, (_, y) => (y - bar + 14) / 14);
+  tint(c, [cx - 60, bar - 112, 124, 112], [8, 4, 6], 0.7, (x, y) => {
+    const head = 1 - Math.hypot((x - cx - 4) / 32, (y - bar + 66) / 40), body = 1 - Math.hypot((x - cx - 4) / 54, (y - bar + 6) / 56);
+    return Math.max(head, body) * 2.2;
+  });
 }
 
-export function drawLamps(c: Ctx, W: number, bar: number, y: number) {
-  const cx = Math.floor(W / 2);
-  for (let x = Math.min(46, cx - 14); x < cx; x += 92) for (const at of [cx - x, cx + x]) {
+export function drawLamps(c: Ctx, W: number, y: number) {
+  for (const at of lampSpots(W)) {
     box(c, at, 0, 1, y, '#120b08');
     for (let i = 0; i < 4; i++) box(c, at - 5 - i * 2, y + i * 2, 11 + i * 4, 2, i === 0 ? '#c9a24a' : i === 3 ? '#1c4a35' : '#2c6b4c');
     box(c, at - 9, y + 2, 2, 4, '#6fae8c');
     box(c, at - 4, y + 8, 9, 2, '#fff0b8');
-    for (let i = 0; i < 5; i++) {
-      const half = 11 + i * 6;
-      box(c, at - half, y + 8, half * 2 + 1, Math.min(bar - y - 8, 24 + i * 16), 'rgba(255,205,110,0.035)');
-    }
   }
 }
 
@@ -192,11 +198,20 @@ export function drawKeeper(c: Ctx, cx: number, bar: number, { blink, wipe, breat
   at(8 + wipe, -25, 10, 10, skin); for (const y of [-22, -19]) at(8 + wipe, y, 9, 1, skinDark);
 }
 
+/** Weicher Schatten unter einem Gegenstand, in zwei Stufen. */
+function shadow(c: Ctx, cx: number, cy: number, r: number) {
+  oval(c, cx, cy, r + 3, 3, 'rgba(8,4,6,0.2)');
+  oval(c, cx, cy, r, 2, 'rgba(8,4,6,0.4)');
+}
+
 /** Theke von der Kante `bar` bis zum unteren Rand, mit Becher, Würfel und Bier. */
 export function drawCounter(c: Ctx, W: number, H: number, bar: number, rise: number) {
   const cx = Math.floor(W / 2);
   planks(c, 0, bar, W, 13, 26);
+  reflect(c, W, bar);
   box(c, 0, bar, W, 1, '#b07a4e');
+  // Der Wirt steht direkt dahinter, dort fällt weniger Licht hin
+  box(c, cx - 36, bar + 1, 72, 1, 'rgba(8,4,6,0.45)'); box(c, cx - 32, bar + 2, 64, 1, 'rgba(8,4,6,0.28)'); box(c, cx - 26, bar + 3, 52, 1, 'rgba(8,4,6,0.14)');
   box(c, 0, bar + 13, W, 1, '#c08a5a'); box(c, 0, bar + 14, W, 4, '#5a3a26'); box(c, 0, bar + 18, W, 3, '#1c100b');
   if (H > bar + 21) {
     planks(c, 0, bar + 21, W, H - bar - 21, -8);
@@ -207,22 +222,27 @@ export function drawCounter(c: Ctx, W: number, H: number, bar: number, rise: num
   const floor = bar + 9;
   // Knobelbecher aus Leder und ein Würfel
   const left = cx - Math.min(58, cx - 5);
-  oval(c, left + 9, floor, 11, 2, 'rgba(0,0,0,0.35)');
+  shadow(c, left + 11, floor, 13);
   for (let i = 0; i < 19; i++) {
     const half = 6 + Math.floor((18 - i) / 7) * -1 + 2;
     box(c, left + 9 - half - 1, floor - i, half * 2 + 2, 1, K);
     box(c, left + 9 - half, floor - i, half * 2, 1, i === 2 || i === 16 ? '#e0b98a' : '#96592f');
     box(c, left + 9 - half + 1, floor - i, 2, 1, '#c98a55'); box(c, left + 9 + half - 3, floor - i, 3, 1, '#643819');
   }
+  shadow(c, left + 27, floor + 1, 8);
   box(c, left + 21, floor - 7, 9, 9, K); box(c, left + 22, floor - 6, 7, 7, '#f7efdc'); box(c, left + 28, floor - 6, 1, 7, '#c9b78f'); box(c, left + 24, floor - 4, 3, 3, '#c0392b');
   // Pils auf dem Deckel mit Strichen
   const right = cx + Math.min(40, cx - 22);
+  shadow(c, right + 10, floor + 1, 17);
   box(c, right - 4, floor, 25, 3, K); box(c, right - 3, floor, 23, 2, '#e6d7b0');
   for (const x of [16, 18]) box(c, right + x, floor, 1, 2, '#7a2a22');
   beer(c, right + 1, floor, 24, true, rise);
+  // Das Licht fällt durchs Bier und leuchtet daneben auf dem Holz
+  oval(c, right + 24, floor - 1, 6, 2, 'rgba(255,176,60,0.22)'); oval(c, right + 23, floor - 1, 3, 1, 'rgba(255,214,120,0.3)');
   // Auf breiten Schirmen steht daneben die Zapfanlage
   for (const x of [cx - 96, cx + 96]) {
     if (x < 20 || x > W - 20) continue;
+    shadow(c, x + 1, floor, 11);
     box(c, x - 4, floor - 40, 9, 40, K); box(c, x - 3, floor - 39, 7, 39, '#c9a24a'); box(c, x - 2, floor - 39, 2, 39, '#f5dc92'); box(c, x + 3, floor - 39, 1, 39, '#7d5f22');
     box(c, x - 16, floor - 44, 33, 7, K); box(c, x - 15, floor - 43, 31, 5, '#c9a24a'); box(c, x - 15, floor - 43, 31, 1, '#f5dc92');
     for (const s of [-12, 10]) { box(c, x + s, floor - 38, 3, 7, '#a8812f'); box(c, x + s, floor - 55, 3, 12, '#241812'); box(c, x + s, floor - 55, 1, 12, '#7a4a2c'); }
