@@ -3,6 +3,7 @@ import type { Pub, PubChange } from '@schocken/session';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HalfChip } from '../Dice.tsx';
 import { ChipRain } from '../Effects.tsx';
+import { useNoMusic } from '../audio/audio.ts';
 import { Menu } from '../Menu.tsx';
 import { chipText, HAND_NAME, STAGE_NAME, throwCount } from '../text.ts';
 import { PubEntry } from './PubEntry.tsx';
@@ -27,6 +28,7 @@ const roundsKey = ({ tally }: Pub) => tally.rounds.map((r) => [r.winner, r.loser
 
 /** Der Stand einer Kneipen-Partie: Chips, Halbzeiten und alle Runden. */
 export function PubBoard({ pub, onChange, error = '', notice = '', end, quit, onQuit, onBack, children }: Props) {
+  useNoMusic();
   const { names, tally } = pub;
   const state = tallyState(tally);
   const { config } = tally;

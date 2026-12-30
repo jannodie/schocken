@@ -1,3 +1,4 @@
+import { play } from './audio/audio.ts';
 import { Coin, DieFace } from './Dice.tsx';
 import { changeWallet, SKINS, useWallet, wear } from './wallet.ts';
 
@@ -28,7 +29,7 @@ export function Shop({ onBack }: { onBack: () => void }) {
               </span>
               <button className={owned || wallet.coins < price ? '' : 'primary'} disabled={worn || (!owned && wallet.coins < price)}
                 aria-label={worn ? `${name} liegt auf dem Tisch` : owned ? `${name} nehmen` : `${name} für ${price} Münzen kaufen`}
-                onClick={() => changeWallet((w) => wear(w, id))}>
+                onClick={() => { play(owned ? 'die' : 'coin'); changeWallet((w) => wear(w, id)); }}>
                 {worn ? 'Auf dem Tisch' : owned ? 'Nehmen' : <CoinCount coins={price} />}
               </button>
             </li>

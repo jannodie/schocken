@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { MuteButton } from './audio/SoundControls.tsx';
 import { BarScene } from './BarScene.tsx';
 import { DieFace } from './Dice.tsx';
 import { Menu } from './Menu.tsx';
@@ -26,7 +27,10 @@ export function Home({ running, pubRunning, onResume, onLocal, onPub, onShop, on
   return (
     <main className="home">
       <BarScene />
-      <button className="corner is-left" onClick={() => hands.current?.showModal()}>Hände</button>
+      <div className="corner is-left">
+        <button onClick={() => hands.current?.showModal()}>Hände</button>
+        <MuteButton />
+      </div>
       <button className="corner is-right" onClick={onShop}>Shop <CoinCount coins={coins} /></button>
       <div className="sign">
         <h1>Schocken</h1>

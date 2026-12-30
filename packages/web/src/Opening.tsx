@@ -1,9 +1,12 @@
 import { houseNumber } from '@schocken/engine';
+import { useEffect } from 'react';
+import { play } from './audio/audio.ts';
 import { DieFace } from './Dice.tsx';
 import type { Session } from './session.ts';
 
 export function Opening({ session, onContinue }: { session: Session; onContinue: () => void }) {
   const { game, names } = session;
+  useEffect(() => { play('shake'); for (const wait of [420, 480, 560]) play('die', wait); }, []);
   return (
     <main className="page">
       <header>

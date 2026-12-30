@@ -10,6 +10,7 @@ import { botToAct, type Session } from './session.ts';
 import { StopCall, STOP_MS } from './StopCall.tsx';
 import type { Reward } from './wallet.ts';
 import { Gear } from './Gear.tsx';
+import { useTableSounds } from './audio/useSounds.ts';
 import { useGlide } from './useGlide.ts';
 import { useHsMode } from './settings.ts';
 import { chipText, handName, handWorth, recapText, STAGE_NAME, throwCount } from './text.ts';
@@ -135,6 +136,7 @@ export function Table(props: Props) {
 
   // Ergebnisse kommen als Popup über den Tisch, damit sie nicht untergehen.
   const popup = Boolean(recap && !holding);
+  useTableSounds(session, popup, Boolean(props.reward));
   const controls = (
     <div className="actions" aria-busy={props.busy} inert={props.busy}>
       {props.notice && <p className="error" role="alert">{props.notice}</p>}

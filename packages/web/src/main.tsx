@@ -6,10 +6,12 @@ import './frames.css';
 import './styles.css';
 import './skins.css';
 import { walnutTile } from './wood.ts';
+import { startAudio } from './audio/audio.ts';
 import { applySize, fitDots, loadSize } from './settings.ts';
 
 applySize(loadSize());
 fitDots();
+startAudio();
 
 document.documentElement.style.setProperty('--walnut', walnutTile());
 

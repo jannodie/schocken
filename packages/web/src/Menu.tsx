@@ -2,6 +2,8 @@ import {
   chipValue, currentTurn, PRESETS, recognizeHand, visibleDice, type Config, type Die, type Hand, type Stage,
 } from '@schocken/engine';
 import { useState, type RefObject } from 'react';
+import { play } from './audio/audio.ts';
+import { SoundControls } from './audio/SoundControls.tsx';
 import { DieFace } from './Dice.tsx';
 import { Rules } from './Rules.tsx';
 import { applySize, loadSize, setHsMode, SIZES, useHsMode } from './settings.ts';
@@ -124,9 +126,10 @@ export function Menu({ session, dialog, onQuit, onClose, quit = QUIT, start = 'm
           <label className="size">
             <span>Größe<strong>{SIZES[size]}</strong></span>
             <input type="range" min="0" max={SIZES.length - 1} step="1" value={size} aria-valuetext={SIZES[size]}
-              onChange={(e) => { const next = Number(e.target.value); setSize(next); applySize(next); }} />
+              onChange={(e) => { const next = Number(e.target.value); setSize(next); applySize(next); play('tick'); }} />
             <span className="ticks" aria-hidden="true">{SIZES.map((name) => <small key={name}>{name}</small>)}</span>
           </label>
+          <SoundControls />
           <label className="check">
             <span>HS-Modus<small>2-2-1 heißt dann „H****SOHN“</small></span>
             <input type="checkbox" checked={hs} onChange={(e) => setHsMode(e.target.checked)} />
