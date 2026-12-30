@@ -82,9 +82,12 @@ test('1. und 2. Wurf sind offen, der 3. bleibt bis zum Aufdecken unter dem Beche
   await expect(slots.first()).toHaveAttribute('aria-pressed', 'true');
   await button(page, '2 Würfel würfeln').click();
   await settle(page);
-  // Beiseitegelegte Würfel rücken nach rechts, weg vom Becher.
+  // Beiseitegelegte Würfel rücken weg vom Becher, auf die Seite ihres Spielers.
   await expect(slots.last()).toBeDisabled();
   await expect(page.locator('.parked .die-slot')).toHaveCount(1);
+  const middle = async (selector: string) => { const box = (await page.locator(selector).boundingBox())!; return box.x + box.width / 2; };
+  const [parkedX, seatX, tableX] = [await middle('.parked .die-slot'), await middle('.seat.is-shown'), await middle('.tabletop')];
+  expect(Math.sign(parkedX - tableX)).toBe(Math.sign(seatX - tableX));
   // Der 1. Wurf bleibt stehen: ein Würfel behalten, zwei neu gewürfelt.
   await expect(stage.locator('.history li')).toHaveCount(1);
   await expect(stage.locator('.was-kept')).toHaveCount(1);
@@ -159,6 +162,11 @@ test('passt mit zehn langen Namen auf ein schmales Handy', async ({ page }) => {
   await expect(button(page, /Würfel würfeln/)).toBeInViewport();
   await expect(button(page, /Wurfstop/)).toBeInViewport();
   await expect(button(page, 'Sechsen umdrehen')).toBeInViewport();
+  // Eine beiseitegelegte Sechs zählt nicht fürs Umdrehen.
+  await page.locator('.die-slot').first().click();
+  await expect(button(page, 'Sechsen umdrehen')).toBeHidden();
+  await page.locator('.die-slot').first().click();
+  await expect(button(page, 'Sechsen umdrehen')).toBeInViewport();
   // Der ganze Tisch passt ohne Scrollen.
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
   await expectNoSidewaysScroll(page);
@@ -166,6 +174,39 @@ test('passt mit zehn langen Namen auf ein schmales Handy', async ({ page }) => {
   await button(page, 'Menü').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expectNoSidewaysScroll(page);
+});
+
+for (const count of [2, 3, 5, 10]) test(`beiseitegelegte Würfel verdecken nichts, ${count} Spieler`, async ({ page }) => {
+  await startGame(page, Array.from({ length: count }, (_, i) => `Spieler ${i + 1}`));
+  await button(page, 'Alle würfeln').click();
+  await settle(page);
+  await page.locator('.die-slot').first().click();
+  await button(page, '2 Würfel würfeln').click();
+  await settle(page);
+  for (const [width, height] of [[1920, 950], [1333, 769], [1024, 700], [768, 1024], [390, 844], [375, 667], [320, 568], [812, 375]] as const) {
+    await page.setViewportSize({ width, height });
+    const hits = await page.evaluate(() => {
+      const found: string[] = [];
+      const dice = document.querySelector('.dice')!, was = dice.className;
+      for (const side of ['is-left', 'is-right']) {
+        dice.className = was.replace(/is-(left|right)/, side);
+        // Der Becher zählt an seinem Platz, nicht am Ende seiner Bewegung.
+        document.querySelectorAll<HTMLElement>('.cup-big').forEach((cup) => { cup.style.animation = 'none'; });
+        const inner = document.querySelectorAll('.cup-big, .stage h2, .stage > p, .history, .die-slot, .die-slot .die, .die-slot > span');
+        const outer = document.querySelectorAll('.pot, .seat, .bar h1, .gear');
+        for (const a of inner) for (const b of outer) {
+          const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+          const x = Math.min(p.right, q.right) - Math.max(p.left, q.left), y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+          if (x > 1 && y > 1) found.push(`${side}: ${a.className || a.tagName} auf ${b.className} ${Math.round(x)}x${Math.round(y)}`);
+        }
+      }
+      dice.className = was;
+      const cup = document.querySelector('.cup-big')?.getBoundingClientRect(), parked = document.querySelector('.parked .die')!.getBoundingClientRect();
+      if (cup && Math.min(cup.right, parked.right) - Math.max(cup.left, parked.left) > 1) found.push('Becher auf beiseitegelegtem Würfel');
+      return found;
+    });
+    expect.soft(hits, `${width}x${height}`).toEqual([]);
+  }
 });
 
 test('doppelte Namen werden abgelehnt', async ({ page }) => {

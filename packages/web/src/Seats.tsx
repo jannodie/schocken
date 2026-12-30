@@ -38,6 +38,12 @@ function place(i: number, n: number): CSSProperties {
   return { left: 'calc(100% - var(--seat) / 2)', top: column(i - side - top) };
 }
 
+/** Auf welcher Seite des Tisches jemand sitzt. Wer genau oben in der Mitte sitzt, zählt zu links. */
+export function seatSide(i: number, n: number): 'left' | 'right' {
+  const { side, top } = layout(n);
+  return i < side + top / 2 ? 'left' : 'right';
+}
+
 /** Alle Spieler am Tischrand: Becher, Würfel, Würfe und Chips. */
 export function Seats({ session, players, round, chips, chipsBefore, open, shown, loser, winner }: Props) {
   return (

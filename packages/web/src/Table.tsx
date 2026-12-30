@@ -5,11 +5,12 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Coin, Cup, DieFace, HalfChip } from './Dice.tsx';
 import { ChipRain, HandBurst, JumpText } from './Effects.tsx';
-import { layout, Seats } from './Seats.tsx';
+import { layout, Seats, seatSide } from './Seats.tsx';
 import { botToAct, type Session } from './session.ts';
 import { StopCall, STOP_MS } from './StopCall.tsx';
 import type { Reward } from './wallet.ts';
 import { Gear } from './Gear.tsx';
+import { useGlide } from './useGlide.ts';
 import { useHsMode } from './settings.ts';
 import { chipText, handName, handWorth, recapText, STAGE_NAME, throwCount } from './text.ts';
 
@@ -126,7 +127,7 @@ export function Table(props: Props) {
     );
     actions = mine && <button className="primary" onClick={() => props.onAct({ type: 'roll-all' })}>Alle würfeln</button>;
   } else {
-    content = <Spotlight {...props} round={round} player={shown!} open={open.includes(shown!)} mine={mine} />;
+    content = <Spotlight {...props} round={round} player={shown!} open={open.includes(shown!)} mine={mine} side={seatSide(players.indexOf(shown!), players.length)} />;
     actions = mine && (round.phase === 'reveal'
       ? <RevealButton {...props} round={round} />
       : <TurnActions {...props} round={round} />);
@@ -189,9 +190,10 @@ type PartProps = Props & { round: Round };
 const turnOf = (round: Round, player: PlayerId): Turn => round.turns[round.order.indexOf(player)]!;
 
 /** Der herangeholte Spieler: seine bisherigen Würfe, die Würfel jetzt und seine Auswahl. */
-function Spotlight({ session, round, player, open, mine, onToggle }: PartProps & {
-  player: PlayerId; open: boolean; mine: boolean;
+function Spotlight({ session, round, player, open, mine, side, onToggle }: PartProps & {
+  player: PlayerId; open: boolean; mine: boolean; side: 'left' | 'right';
 }) {
+  const glide = useGlide(player);
   const turn = turnOf(round, player);
   const dice = visibleDice(turn, open);
   const hidden = dice.filter((d) => d === null).length;
@@ -216,13 +218,13 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
     while (last > 0 && turn.history[last]!.aside[i]) last--;
     const lie = lying(`${player} ${last + 1} ${i} ${turn.history[last]!.dice.join('')}`, (group.length - 1) / 2 - place);
     const className = `die-slot${acting && (locked || kept) ? ' is-kept' : ''}${locked ? ' was-aside' : ''}`;
-    if (!acting) return <div key={i} className={className} style={lie}>{face}</div>;
+    if (!acting) return <div key={i} data-die={i} className={className} style={lie}>{face}</div>;
     const label = locked ? 'liegt fest' : forced ? 'muss neu' : kept ? 'beiseite' : 'nochmal';
     return mine ? (
-      <button key={i} className={className} style={lie} disabled={locked || forced} aria-pressed={locked || kept} onClick={() => onToggle(i)}>
+      <button key={i} data-die={i} className={className} style={lie} disabled={locked || forced} aria-pressed={locked || kept} onClick={() => onToggle(i)}>
         {face}<span key={`text-${turn.throws}`}>{label}</span>
       </button>
-    ) : <div key={i} className={className} style={lie}>{face}<span key={`text-${turn.throws}`}>{label}</span></div>;
+    ) : <div key={i} data-die={i} className={className} style={lie}>{face}<span key={`text-${turn.throws}`}>{label}</span></div>;
   };
 
   return (
@@ -247,7 +249,7 @@ function Spotlight({ session, round, player, open, mine, onToggle }: PartProps &
           })}
         </ol>
       )}
-      <div className={`dice${event ? ` just-${event}` : ''}${parked.length ? ' has-parked' : ''}`} role="group" aria-label={`Würfel von ${session.names[player]}`}
+      <div ref={glide} className={`dice is-${side}${event ? ` just-${event}` : ''}${parked.length ? ' has-parked' : ''}`} role="group" aria-label={`Würfel von ${session.names[player]}`}
         style={{ '--free': Math.max(3 - parked.length, 1.5), '--held': parked.length } as CSSProperties}>
         <div className="rolling">
           {thrown.map(slot)}
@@ -326,7 +328,8 @@ function TurnActions({ session, round, onAct }: PartProps) {
         </button>
       </div>
       <div className="pair">
-        {canFlip(turn) && <button className="flip" onClick={() => onAct({ type: 'flip' })}>Sechsen umdrehen</button>}
+        {/* Wer eine Sechs zum Beiseitelegen antippt, will sie behalten. */}
+        {canFlip(turn) && !keep.some((i) => turn.dice![i] === 6) && <button className="flip" onClick={() => onAct({ type: 'flip' })}>Sechsen umdrehen</button>}
         <button className="primary" disabled={!canRoll(turn) || rolling === 0} onClick={() => onAct({ type: 'roll', keep })}>
           {rolling === 0 ? 'Alle Würfel liegen beiseite' : rolling === 1 ? '1 Würfel würfeln' : `${rolling} Würfel würfeln`}
         </button>
