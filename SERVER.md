@@ -1,6 +1,6 @@
 # Schocken auf dem eigenen Server
 
-Node baut das Spiel, nginx liefert es auf Port 8080 aus, ein Cloudflare Tunnel macht es erreichbar.
+Node baut das Spiel, nginx liefert es auf Port 2210 aus, ein Cloudflare Tunnel macht es erreichbar.
 Gedacht für Ubuntu oder Debian. Alle Befehle laufen auf dem Server, `git` und `npm` immer ohne `sudo`.
 
 ## 1. Programme installieren
@@ -43,7 +43,7 @@ sudo cp deploy/nginx.conf /etc/nginx/conf.d/schocken.conf
 sudo nginx -t
 sudo systemctl enable nginx
 sudo systemctl restart nginx
-curl -I http://localhost:8080
+curl -I http://localhost:2210
 ```
 
 `curl` soll `200 OK` zeigen. Anderer Ordner oder Port: in `/etc/nginx/conf.d/schocken.conf` ändern.
@@ -53,8 +53,8 @@ Startet nginx nicht, zeigt `sudo ss -ltnp`, welches Programm den Port belegt.
 
 Im Cloudflare-Dashboard den Tunnel öffnen und eine Route für eine veröffentlichte Anwendung anlegen, z. B. `schocken.deine-domain.de`. Als Service:
 
-- `http://localhost:8080`, wenn cloudflared auf demselben Server läuft
-- `http://IP-DES-SERVERS:8080`, wenn cloudflared woanders läuft (die IP zeigt `hostname -I`)
+- `http://localhost:2210`, wenn cloudflared auf demselben Server läuft
+- `http://IP-DES-SERVERS:2210`, wenn cloudflared woanders läuft (die IP zeigt `hostname -I`)
 
 ## 6. Aufs iPhone
 
