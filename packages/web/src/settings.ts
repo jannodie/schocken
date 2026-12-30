@@ -49,3 +49,18 @@ export const useHsMode = () => useSyncExternalStore((listener) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 }, hsMode, hsMode);
+
+/**
+ * Rundet die Bildpunkte der Rahmen auf ganze Punkte des Bildschirms. Bei Windows-Skalierung
+ * wie 150 % blieben sonst zwischen den neun Teilen eines Rahmens feine Linien stehen.
+ */
+export function fitDots() {
+  const fit = () => {
+    const ratio = window.devicePixelRatio || 1;
+    const snap = (size: number) => `${Math.max(1, Math.round(size * ratio)) / ratio}px`;
+    document.documentElement.style.setProperty('--dot', snap(3));
+    document.documentElement.style.setProperty('--dot-fine', snap(2));
+  };
+  fit();
+  window.addEventListener('resize', fit);
+}

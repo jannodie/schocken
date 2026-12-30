@@ -17,7 +17,8 @@
   --cup: hsl(24 45% 52%);
   --shadow: 0 6px 18px hsl(160 60% 4% / 0.45);
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
-  --radius: 14px; --radius-big: 26px;
+  /* Größe eines Bildpunkts in den Rahmen (frames.css) */
+  --dot: 3px; --dot-fine: 2px;
   /* Schatten unter Knöpfen und Tafeln, hart wie bei alten Spielen */
   --drop: hsl(160 60% 5%);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -59,22 +60,19 @@ p strong { color: var(--text); }
 section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
 
 button {
-  --face: var(--raised); --under: hsl(160 32% 12%);
-  min-height: 48px; margin: 0 3px 6px; padding: var(--s2) var(--s4);
-  /* Dicke Spielknöpfe: dunkler Rand, Sockel darunter, Glanz oben */
-  border: 3px solid var(--under); border-radius: var(--radius); background: var(--face); color: var(--text);
-  box-shadow: 0 5px 0 var(--under), 0 9px 12px hsl(160 60% 3% / 0.4), inset 0 3px 0 hsl(0 0% 100% / 0.28), inset 0 -4px 0 hsl(0 0% 0% / 0.14);
+  --frame: var(--f-raised); --fill: var(--c-raised); --down: var(--f-raised-down);
+  min-height: 48px; margin: 0 3px 6px; padding: var(--s2) var(--s4); background: none; color: var(--text);
   font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer;
-  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: translate 90ms var(--ease), scale 160ms var(--spring);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: translate 60ms var(--ease);
 }
-button:active:not(:disabled) { translate: 0 4px; scale: 0.98; box-shadow: 0 1px 0 var(--under), inset 0 3px 0 hsl(0 0% 100% / 0.28); }
+button:active:not(:disabled) { --frame: var(--down); translate: 0 calc(2 * var(--dot)); }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
-.primary { --face: var(--brass); --under: hsl(32 70% 32%); color: var(--on-brass); }
-.stay { --face: hsl(208 62% 40%); --under: hsl(208 64% 20%); color: white; }
-.stop { --face: var(--red); --under: hsl(5 65% 20%); color: white; }
-.danger { --face: var(--red); --under: hsl(5 65% 20%); color: white; }
-.quiet { border-color: transparent; background: none; box-shadow: none !important; color: var(--muted); }
+.primary { --frame: var(--f-gold); --fill: var(--c-gold); --down: var(--f-gold-down); color: var(--on-brass); }
+.stay { --frame: var(--f-blue); --fill: var(--c-blue); --down: var(--f-blue-down); color: white; }
+.stop { --frame: var(--f-red); --fill: var(--c-red); --down: var(--f-red-down); color: white; }
+.danger { --frame: var(--f-red); --fill: var(--c-red); --down: var(--f-red-down); color: white; }
+.quiet { --frame: none; --fill: transparent; --down: none; color: var(--muted); }
 .error { color: var(--red-soft); }
 .error:empty { display: none; }
 
@@ -87,8 +85,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .name-list li { display: flex; gap: var(--s1); }
 .name-list input, .name-list select {
   flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 var(--s3);
-  border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--surface); color: var(--text); font: inherit;
+  color: var(--text); font: inherit;
 }
 .name-list select { flex: 0 0 104px; padding: 0 var(--s2); cursor: pointer; }
 .name-list select :is(option, optgroup) { background: var(--surface); color: var(--text); }
@@ -98,15 +95,15 @@ fieldset { display: grid; gap: var(--s2); margin: 0; padding: 0; border: 0; min-
 legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .preset {
   display: flex; gap: var(--s3); align-items: center; padding: var(--s3);
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); cursor: pointer;
+  cursor: pointer;
 }
-.preset:has(:checked) { border-color: var(--brass); }
+.preset:has(:checked) { --frame: var(--f-box-gold); --fill: var(--c-box-gold); }
 .preset input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--brass); }
 .preset span { color: var(--muted); }
 .preset strong { display: block; color: var(--text); }
 
 .roll-list { display: grid; gap: var(--s2); }
-.roll-list li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border-radius: var(--radius); background: var(--surface); }
+.roll-list li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .roll-list .name { flex: 1; }
 .number, .chips { font-variant-numeric: tabular-nums; }
@@ -126,13 +123,11 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 }
 .ring { position: relative; flex: 1; display: grid; min-height: calc(var(--top) + var(--rows) * var(--seat-h)); }
 .tabletop {
-  position: absolute; inset: calc(var(--top) / 2) calc(var(--seat) / 2) 0; border: 3px solid hsl(24 50% 12%); border-radius: 56px;
-  background: linear-gradient(hsl(28 48% 46%), var(--wood) 18%, var(--wood-dark));
-  box-shadow: 0 10px 0 hsl(24 50% 12%), 0 18px 28px hsl(160 60% 3% / 0.55), inset 0 3px 0 hsl(38 70% 70% / 0.5);
+  position: absolute; inset: calc(var(--top) / 2) calc(var(--seat) / 2) 12px;
 }
 /* Walnussbretter aus wood.ts, ein Bildpunkt ist 3px groß */
 .tabletop::after {
-  content: ''; position: absolute; inset: 11px; border: 3px solid hsl(24 50% 12%); border-radius: 43px;
+  content: ''; position: absolute; inset: calc(5 * var(--dot) - 3px);
   background: radial-gradient(ellipse at 50% 42%, hsl(36 80% 60% / 0.16), transparent 62%), var(--walnut) 0 0 / 288px;
   box-shadow: inset 0 0 36px hsl(20 60% 4% / 0.65); image-rendering: pixelated;
 }
@@ -146,7 +141,7 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .seat {
   position: absolute; translate: -50% -50%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; gap: 3px;
   width: var(--seat); height: calc(var(--seat-h) - var(--s1)); padding: var(--s1) 2px;
-  border: 3px solid var(--line); background: var(--bg); box-shadow: 0 4px var(--drop); transition: opacity 240ms var(--ease);
+  transition: opacity 240ms var(--ease);
 }
 .seat .name { max-width: 100%; font-size: 0.8125rem; line-height: 1.2; }
 .seat-cup { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--s1); height: 30px; }
@@ -175,10 +170,7 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .throws { display: flex; gap: 3px; }
 .throws i { width: 6px; height: 6px; background: var(--line); }
 .throws .is-used { background: var(--brass); }
-.seat.is-shown { border-color: var(--brass); }
 .seat.is-shown .mini-dice, .seat.is-shown .cup { opacity: 0.25; }
-.seat.is-winner { border-color: var(--brass); }
-.seat.is-loser { border-color: var(--red-soft); }
 .seat.is-out { opacity: 0.6; }
 
 .stage {
@@ -218,11 +210,11 @@ legend { padding: 0 0 var(--s3); font-size: 1.125rem; font-weight: 700; }
 .has-parked .parked { flex-grow: var(--held); }
 .die-slot {
   display: grid; justify-items: center; gap: var(--s1); flex: 1 1 0; max-width: 108px; min-width: 0; padding: var(--s1) 4px;
-  margin: 0; background: none; box-shadow: none !important; border: 3px solid transparent; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap;
+  margin: 0; --frame: none; --fill: transparent; font-size: 0.75rem; font-weight: 600; color: var(--muted); white-space: nowrap;
 }
 .die-slot .die { width: min(var(--die), 74%); margin-block: 3px 4px; }
 .die-slot:disabled { opacity: 1; }
-.die-slot.is-kept { border-color: var(--brass); color: var(--brass); }
+.die-slot.is-kept { --frame: var(--f-mark); --fill: transparent; color: var(--brass); }
 .die { display: block; }
 .die-body { fill: var(--die-face); }
 .die-light { fill: var(--die-light); }
@@ -322,8 +314,8 @@ small { display: block; font-size: 0.75rem; font-weight: 400; }
 
 /* Shop */
 .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: var(--s3); }
-.shop li { display: grid; justify-items: center; gap: var(--s2); padding: var(--s3) var(--s2); border: 3px solid var(--line); background: var(--surface); box-shadow: 0 4px var(--drop); }
-.shop .is-worn { border-color: var(--brass); }
+.shop li { display: grid; justify-items: center; gap: var(--s2); padding: var(--s3) var(--s2); }
+.shop .is-worn { --frame: var(--f-box-gold); --fill: var(--c-box-gold); }
 .shop .die { width: 32px; }
 .shop button { justify-self: stretch; padding-inline: var(--s1); }
 .shop button .coins { justify-content: center; }
@@ -349,7 +341,7 @@ small { display: block; font-size: 0.75rem; font-weight: 400; }
   75% { transform: translate(3px, -2px); }
 }
 
-dialog { width: min(100% - 32px, 420px); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+dialog { width: min(100% - 32px, 420px); padding: var(--s5); color: var(--text); }
 dialog[open] { display: grid; gap: var(--s3); }
 dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 /* Online */
@@ -357,8 +349,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .stack label { font-weight: 600; }
 .field {
   width: 100%; min-width: 0; min-height: 48px; padding: 0 var(--s3);
-  border: 1px solid var(--line); border-radius: var(--radius);
-  background: var(--surface); color: var(--text); font: inherit;
+  color: var(--text); font: inherit;
 }
 .field::placeholder { color: var(--muted); }
 .code { text-transform: uppercase; letter-spacing: 0.1em; }
@@ -374,11 +365,11 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .actions[aria-busy='true'] { opacity: 0.6; }
 
 /* Kneipe */
-.fixed-name { flex: 1; min-width: 0; min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--line); background: var(--bg); line-height: 46px; }
+.fixed-name { flex: 1; min-width: 0; min-height: 48px; padding: 0 var(--s3); line-height: 42px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: var(--s2); margin-top: var(--s2); }
 .choices button { min-width: 0; padding: var(--s1); }
 .choices button .name { display: block; }
-.choices [aria-pressed='true'] { --face: var(--brass); --under: hsl(32 70% 32%); color: var(--on-brass); }
+.choices [aria-pressed='true'] { --frame: var(--f-gold); --fill: var(--c-gold); --down: var(--f-gold-down); color: var(--on-brass); }
 .pub { gap: var(--s4); }
 .pub-links { display: flex; }
 .pub-links .quiet { margin: 0; padding-inline: var(--s3); }
@@ -387,11 +378,11 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .board { display: grid; gap: var(--s2); }
 .board li {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s1) var(--s3);
-  padding: var(--s2) var(--s3); border: 3px solid var(--line); background: var(--bg); box-shadow: 0 4px var(--drop);
+  padding: var(--s2) var(--s3);
 }
-.board .is-pot { border-color: var(--wood); background: var(--surface); }
-.board .is-shown { border-color: var(--brass); }
-.board .is-loser { border-color: var(--red-soft); }
+.board .is-pot { --frame: var(--f-pot); --fill: var(--c-pot); }
+.board .is-shown { --frame: var(--f-box-gold); --fill: var(--c-box-gold); }
+.board .is-loser { --frame: var(--f-box-red); --fill: var(--c-box-red); }
 .board .is-out > * { opacity: 0.55; }
 .board .chips { grid-area: 1 / 2 / span 2; width: 40px; height: 40px; font-size: 1.125rem; }
 .board small { flex: none; color: var(--muted); }
@@ -404,7 +395,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .log { display: grid; gap: 2px; margin-top: var(--s2); }
 .log li > * {
   display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--s3);
-  width: 100%; min-height: 50px; margin: 0; padding: var(--s1) var(--s3); background: var(--surface); box-shadow: none; text-align: left; font-weight: 400;
+  width: 100%; min-height: 50px; margin: 0; padding: var(--s1) var(--s3); --frame: var(--f-box); --fill: var(--c-box); --down: var(--f-box); text-align: left; font-weight: 400;
 }
 .log-text { display: grid; min-width: 0; line-height: 1.15; }
 .log-text strong { font-weight: 400; }
@@ -450,10 +441,10 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .modes button { display: grid; align-content: center; min-height: 72px; font-size: 1.25rem; }
 .modes small { white-space: normal; }
 /* Gesperrt, aber der Grund bleibt lesbar */
-.modes button:disabled { --face: hsl(160 14% 20%); opacity: 1; color: var(--muted); }
+.modes button:disabled { --frame: var(--f-off); --fill: var(--c-off); opacity: 1; color: var(--muted); }
 
 /* Spielmenü: gerahmt wie der Tisch, die Hände als Leiter aus echten Würfeln */
-.menu { width: min(100% - 16px, 21rem); max-width: none; max-height: calc(100svh - 16px - 2 * var(--top-in)); padding: var(--s4); border: 8px solid var(--wood); }
+.menu { width: min(100% - 16px, 21rem); max-width: none; max-height: calc(100svh - 16px - 2 * var(--top-in)); padding: var(--s4); }
 .menu header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); padding-right: var(--s2); }
 .menu p { font-size: 0.875rem; line-height: 1.35; }
 .menu.is-quitting { padding: var(--s5); }
@@ -463,9 +454,9 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .ranks { display: grid; gap: 2px; }
 .ranks li {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3);
-  min-height: 50px; padding: var(--s1) var(--s2); border: 2px solid transparent; border-radius: var(--radius);
+  min-height: 50px; padding: var(--s1) var(--s2);
 }
-.ranks .is-own { border-color: var(--brass); background: var(--bg); }
+.ranks .is-own { --frame: var(--f-box-gold); --fill: var(--c-box-gold); }
 .ranks .mini-dice .die { width: 28px; }
 .rank { line-height: 1.25; }
 .rank strong { white-space: nowrap; }
@@ -473,7 +464,7 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 .is-own small { color: var(--brass); }
 .ranks .chips { padding-inline: var(--s2); font-size: 1rem; animation: none; white-space: nowrap; }
 /* Hier steht oft ein Wort statt einer Zahl, deshalb eine rote Marke */
-.ranks .chips { min-width: 36px; border: 2px solid #f4e8cb; border-radius: 999px; background: var(--red); }
+.ranks .chips { min-width: 36px; --dot: var(--dot-fine); background: var(--red); }
 .menu .quiet { color: var(--red-soft); }
 .menu header { align-items: center; justify-content: flex-start; }
 .menu header h2 { flex: 1; }
@@ -514,13 +505,13 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
 }
 .result-card {
   width: min(100%, 26rem); max-height: 100%; overflow-y: auto; justify-items: center; gap: var(--s3);
-  padding: var(--s5) var(--s4) var(--s3); border: 8px solid var(--wood); background: var(--surface);
-  box-shadow: 0 8px var(--drop); text-align: center; animation: result-in 360ms 450ms var(--spring) backwards;
+  padding: var(--s5) var(--s4) var(--s3);
+  text-align: center; animation: result-in 360ms 450ms var(--spring) backwards;
 }
 .result-card h2 { font-size: 1.75rem; line-height: 1.15; }
 .result-card p { line-height: 1.35; text-wrap: balance; }
 .result-card .hands { max-width: none; width: 100%; }
-.table .result-card .actions { position: sticky; bottom: 0; width: 100%; min-height: 0; padding: var(--s2) 0 0; background: var(--surface); }
+.table .result-card .actions { position: sticky; bottom: 0; width: 100%; min-height: 0; padding: var(--s2) 0 0; }
 @keyframes result-in { from { transform: translateY(24px) scale(0.85); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 
@@ -640,73 +631,95 @@ dialog::backdrop { background: hsl(160 60% 4% / 0.78); }
   .cup-over, .stop-burst, .hand-burst, .chip-rain { display: none; }
 }
 
-/* Look: rund, dick und bunt wie ein Spiel. Nur Farben und Formen, die Maße stehen oben. */
-:root {
-  --p1: hsl(208 75% 66%); --p2: hsl(5 82% 70%); --p3: hsl(42 85% 62%); --p4: hsl(140 52% 60%); --p5: hsl(280 60% 75%);
-  --p6: hsl(25 85% 64%); --p7: hsl(180 58% 56%); --p8: hsl(330 70% 74%); --p9: hsl(80 55% 58%); --p10: hsl(230 75% 76%);
+/* Look: rund und aus Pixeln. Alles hier trägt einen Rahmen aus frames.css, der über den Innenabstand
+   gezeichnet wird. --r ist der Radius der Ecke und --foot der Sockel, beide in Bildpunkten. */
+button, .tabletop, .seat, .seat::before, .pot, .stage .hand, dialog, .result-card, .result-card h2, .menu-title, .settings,
+.result-card .hands li, .ranks li, .name-list input, .name-list select, .preset, .roll-list li, .field, .fixed-name,
+.shop li, .board li, .check input {
+  border: 3px solid transparent; border-image-source: var(--frame); image-rendering: pixelated;
+  border-image-slice: var(--r) var(--r) calc(var(--r) + var(--foot)) var(--r) fill;
+  border-image-width: calc(var(--r) * var(--dot)) calc(var(--r) * var(--dot)) calc((var(--r) + var(--foot)) * var(--dot)) calc(var(--r) * var(--dot));
+  border-image-outset: 0 0 calc(var(--foot) * var(--dot)) 0;
+  /* Ein Kreuz aus der Flächenfarbe unter den Nähten, die Ecken bleiben frei */
+  --in: calc(2 * (var(--r) - 2) * var(--dot));
+  background: linear-gradient(var(--fill), var(--fill)) center / calc(100% - var(--in)) calc(100% - 2 * var(--dot)) no-repeat border-box,
+    linear-gradient(var(--fill), var(--fill)) center / calc(100% - 2 * var(--dot)) calc(100% - var(--in)) no-repeat border-box;
 }
-.seat {
-  --tint: var(--p1); border: 4px solid var(--tint); border-radius: 18px;
-  background: linear-gradient(var(--raised), var(--bg) 70%);
-  box-shadow: 0 6px 0 hsl(160 60% 4%), 0 12px 16px hsl(160 60% 3% / 0.45), inset 0 2px 0 hsl(0 0% 100% / 0.2);
+button { --r: 6; --foot: 2; }
+.tabletop { --frame: var(--f-table); --fill: var(--c-table); --r: 18; --foot: 4; }
+.stage .hand { --frame: var(--f-plaque); --fill: var(--c-plaque); --r: 6; --foot: 1; }
+dialog, .result-card { --frame: var(--f-panel); --fill: var(--c-panel); --r: 10; --foot: 3; }
+.settings { --frame: var(--f-well); --fill: var(--c-well); --r: 5; --foot: 0; }
+.pot { --frame: var(--f-pot); --fill: var(--c-pot); --r: 4; --foot: 1; }
+.ranks li { --frame: none; --fill: transparent; --r: 4; --foot: 1; }
+.result-card .hands li, .name-list input, .name-list select, .preset, .roll-list li, .field, .fixed-name, .shop li, .board li {
+  --frame: var(--f-box); --fill: var(--c-box); --r: 4; --foot: 1;
 }
-.seat:nth-child(2) { --tint: var(--p2); } .seat:nth-child(3) { --tint: var(--p3); } .seat:nth-child(4) { --tint: var(--p4); }
-.seat:nth-child(5) { --tint: var(--p5); } .seat:nth-child(6) { --tint: var(--p6); } .seat:nth-child(7) { --tint: var(--p7); }
-.seat:nth-child(8) { --tint: var(--p8); } .seat:nth-child(9) { --tint: var(--p9); } .seat:nth-child(10) { --tint: var(--p10); }
-.seat .name { justify-self: stretch; margin-inline: 2px; padding-inline: 4px; border-radius: 999px; background: var(--tint); color: var(--on-brass); text-align: center; }
+.die-slot { --r: 5; --foot: 0; }
+.quiet { --down: none; }
+
+.seat { --frame: var(--f-seat-1); --fill: var(--c-seat-1); --tint: hsl(208 75% 66%); --r: 6; --foot: 2; }
+.seat:nth-child(2) { --frame: var(--f-seat-2); --fill: var(--c-seat-2); --tint: hsl(5 82% 70%); }
+.seat:nth-child(3) { --frame: var(--f-seat-3); --fill: var(--c-seat-3); --tint: hsl(42 85% 62%); }
+.seat:nth-child(4) { --frame: var(--f-seat-4); --fill: var(--c-seat-4); --tint: hsl(140 52% 60%); }
+.seat:nth-child(5) { --frame: var(--f-seat-5); --fill: var(--c-seat-5); --tint: hsl(280 60% 75%); }
+.seat:nth-child(6) { --frame: var(--f-seat-6); --fill: var(--c-seat-6); --tint: hsl(25 85% 64%); }
+.seat:nth-child(7) { --frame: var(--f-seat-7); --fill: var(--c-seat-7); --tint: hsl(180 58% 56%); }
+.seat:nth-child(8) { --frame: var(--f-seat-8); --fill: var(--c-seat-8); --tint: hsl(330 70% 74%); }
+.seat:nth-child(9) { --frame: var(--f-seat-9); --fill: var(--c-seat-9); --tint: hsl(80 55% 58%); }
+.seat:nth-child(10) { --frame: var(--f-seat-10); --fill: var(--c-seat-10); --tint: hsl(230 75% 76%); }
+/* Ring um den Platz am Zug, den Gewinner und den Verlierer */
+.seat::before {
+  content: ''; position: absolute; inset: calc(-2 * var(--dot) - 3px) calc(-2 * var(--dot) - 3px) calc(-4 * var(--dot) - 3px);
+  --frame: none; --fill: transparent; --r: 8; --foot: 0; pointer-events: none;
+}
+.seat:is(.is-shown, .is-winner)::before { --frame: var(--f-ring-gold); --fill: transparent; }
+.seat.is-loser::before { --frame: var(--f-ring-red); --fill: transparent; }
+.seat.is-shown { animation: breathe 1600ms ease-in-out infinite; }
+.seat .name { justify-self: stretch; margin-inline: 2px; padding-inline: 4px; --dot: var(--dot-fine); background: var(--tint); color: var(--on-brass); text-align: center; }
 .seat.has-half .name { padding-left: 18px; }
-.seat.is-shown { border-color: var(--tint); outline: 4px solid var(--brass); outline-offset: 2px; animation: breathe 1600ms ease-in-out infinite; }
-.seat.is-winner { border-color: var(--brass); box-shadow: 0 0 0 3px var(--brass), 0 0 22px 6px hsl(42 90% 60% / 0.55); }
-.seat.is-loser { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft), 0 0 22px 6px hsl(5 80% 55% / 0.55); }
 @keyframes breathe { 50% { scale: 1.06; } }
-.mini-hidden { border-radius: 5px; }
-.pot { padding: 0 var(--s3) 0 var(--s1); border: 2px solid hsl(24 50% 12%); border-radius: 999px; background: hsl(160 45% 8% / 0.78); box-sizing: content-box; box-shadow: 0 4px 0 hsl(24 50% 10% / 0.6); }
+.mini-hidden { --dot: var(--dot-fine); }
+.pot { padding: 0 var(--s3) 0 var(--s1); box-sizing: content-box; }
 .pot, .pot .chips { align-items: center; }
 .stage h2 { color: var(--ivory); text-shadow: 0 3px 0 hsl(20 60% 8%); }
 .stage p { text-shadow: 0 2px 0 hsl(20 60% 8%); }
 /* Die Hand als Punktetafel */
 .stage .hand {
-  justify-self: center; padding: var(--s1) var(--s4) var(--s2); border: 3px solid var(--brass); border-radius: 18px;
-  background: linear-gradient(var(--raised), var(--surface)); box-shadow: 0 5px 0 hsl(160 60% 4%), inset 0 2px 0 hsl(0 0% 100% / 0.18);
+  justify-self: center; padding: var(--s1) var(--s4) var(--s2);
 }
-.die-slot { border-radius: var(--radius); }
-.name-list input, .name-list select, .preset, .roll-list li { border-radius: var(--radius); }
+.menu-title, .result-card h2 { justify-self: stretch; padding: var(--s1) var(--s3) var(--s2); --r: 6; --foot: 2; margin-bottom: 6px; text-align: center; }
+.menu-title { --frame: var(--f-gold); --fill: var(--c-gold); color: var(--on-brass); font-size: 1.5rem; }
 
-dialog, .menu, .result-card {
-  border: 5px solid var(--brass); border-radius: var(--radius-big);
-  background: linear-gradient(var(--raised), var(--surface) 35%);
-  box-shadow: 0 0 0 4px hsl(32 70% 26%), 0 14px 0 4px hsl(160 60% 4% / 0.65), inset 0 3px 0 hsl(0 0% 100% / 0.16);
-}
-.menu-title { justify-self: stretch; padding: var(--s1) var(--s3) var(--s2); border-radius: var(--radius); background: var(--brass); color: var(--on-brass); text-align: center; font-size: 1.5rem; box-shadow: 0 4px 0 hsl(32 70% 32%); }
-
-/* Ergebnis: Banner oben, Strahlen dahinter, die Hände als Treppchen */
-.result-card { position: relative; padding-top: 0; }
-.result-card h2 {
-  justify-self: stretch; margin: 0 calc(-1 * var(--s4)); padding: var(--s3) var(--s3) var(--s4);
-  background: linear-gradient(hsl(5 66% 52%), hsl(5 66% 40%)); color: var(--ivory);
-  box-shadow: 0 5px 0 hsl(5 65% 22%); text-shadow: 0 3px 0 hsl(5 65% 18%);
-}
+/* Ergebnis: Banner oben, die Hände darunter als Treppchen */
+.result-card { position: relative; padding-top: var(--s4); }
+.result-card h2 { --frame: var(--f-red); --fill: var(--c-red); padding: var(--s2) var(--s3) var(--s3); color: var(--ivory); text-shadow: 0 3px 0 hsl(5 65% 18%); }
 .result-card .hands { gap: var(--s2); }
 .result-card .hands li {
-  align-items: center; padding: var(--s1) var(--s3); border: 3px solid var(--line); border-radius: var(--radius);
-  background: var(--bg); box-shadow: 0 3px 0 hsl(160 60% 4%);
+  align-items: center; padding: var(--s1) var(--s3);
   animation: rise 360ms var(--ease) backwards; animation-delay: calc(650ms + var(--i) * 110ms);
 }
 .result-card .hands .name { flex: 1; text-align: left; }
-.result-card .hands li:first-child { border-color: var(--brass); background: hsl(40 45% 18%); }
-.result-card .hands li:last-child { border-color: var(--red-soft); background: hsl(5 40% 18%); }
+.result-card .hands li:first-child { --frame: var(--f-box-gold); --fill: var(--c-box-gold); }
+.result-card .hands li:last-child { --frame: var(--f-box-red); --fill: var(--c-box-red); }
 .result-card .hands .mini-dice .die { width: calc(20px * var(--k)); }
 /* Im Querformat gehören die Knöpfe sonst in die rechte Spalte des Tisches */
-.table .result-card .actions { grid-column: auto; border-radius: 0; background: transparent; }
+.table .result-card .actions { grid-column: auto; }
 @media (max-width: 359px) { .result-card .hands .mini-dice { gap: 1px; } .result-card .hands .mini-dice .die { width: 14px; } .result-card .hands li { padding-inline: var(--s1); font-size: 0.75rem; } }
+@media (max-width: 420px) { .result-card h2 { padding-inline: var(--s1); font-size: 1.5rem; } }
 @media (max-height: 500px) {
-  .result-card h2 { padding-block: var(--s1) var(--s2); font-size: 1.25rem; }
-  .result-card .hands { gap: var(--s1); }
+  .result { padding-top: var(--s2); }
+  /* Das Popup reicht hier bis oben, nur das Zahnrad bleibt daneben */
+  .table:has(.result) .bar :is(h1, p) { visibility: hidden; }
+  .result-card { gap: var(--s2); padding-top: var(--s3); }
+  .result-card h2 { padding-block: 0 var(--s1); font-size: 1.25rem; }
+  .result-card .hands { gap: 6px; }
+  .result-card .hands li { padding-block: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .seat.is-shown, .result-card .hands li { animation: none; } }
 /* Wo die Höhe knapp ist, wird die Punktetafel zur flachen Leiste */
 @media (max-height: 600px) {
-  .stage .hand { display: flex; align-items: baseline; gap: var(--s2); padding: 0 var(--s3) 2px; border-width: 2px; }
+  .stage .hand { display: flex; align-items: baseline; gap: var(--s2); padding: 0 var(--s3) 2px; }
   .hand > span { display: inline; }
 }
 @media (max-width: 359px) and (max-height: 600px) {
@@ -716,7 +729,7 @@ dialog, .menu, .result-card {
 }
 
 /* Sechsen umdrehen ist eine seltene Chance: grün und pulsierend */
-.flip { --face: hsl(135 58% 36%); --under: hsl(135 60% 16%); color: white; }
+.flip { --frame: var(--f-green); --fill: var(--c-green); --down: var(--f-green-down); color: white; }
 .table .actions .flip { animation: invite 1200ms ease-in-out infinite; }
 @keyframes invite { 50% { filter: brightness(1.22); } }
 
@@ -726,16 +739,16 @@ dialog, .menu, .result-card {
 .menu-tiles .mini-dice { min-height: 30px; }
 .menu-tiles .mini-dice .die { width: 28px; }
 .book { width: 30px; height: 30px; }
-.settings { display: grid; gap: var(--s2); padding: var(--s2) var(--s2) var(--s3); border: 3px solid hsl(160 40% 8%); border-radius: var(--radius); background: hsl(160 40% 10% / 0.6); }
-.size input { appearance: none; height: 30px; background: transparent; }
-.size input::-webkit-slider-runnable-track { height: 14px; border: 3px solid hsl(160 40% 6%); border-radius: 999px; background: linear-gradient(90deg, var(--line) 0 4px, transparent 4px calc(50% - 2px), var(--line) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px) calc(100% - 4px), var(--line) calc(100% - 4px)), hsl(160 30% 24%); }
-.size input::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -10px; border: 3px solid hsl(32 70% 26%); border-radius: 10px; background: var(--brass); box-shadow: inset 0 3px 0 hsl(0 0% 100% / 0.45); }
-.size input::-moz-range-track { height: 14px; border-radius: 999px; background: hsl(160 30% 24%); }
-.size input::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid hsl(32 70% 26%); border-radius: 10px; background: var(--brass); }
+.settings { display: grid; gap: var(--s2); padding: var(--s2) var(--s2) var(--s3); }
+.size input { --knob: var(--f-gold) center / 100% 100% no-repeat; appearance: none; image-rendering: pixelated; height: 30px; background: transparent; }
+.size input::-webkit-slider-runnable-track { height: 14px; border: 3px solid hsl(160 40% 6%); background: linear-gradient(90deg, var(--line) 0 4px, transparent 4px calc(50% - 2px), var(--line) calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px) calc(100% - 4px), var(--line) calc(100% - 4px)), hsl(160 30% 24%); }
+.size input::-webkit-slider-thumb { appearance: none; width: 32px; height: 32px; margin-top: -12px; border: 0; background: var(--knob); }
+.size input::-moz-range-track { height: 14px; background: hsl(160 30% 24%); }
+.size input::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 0; background: var(--knob); }
 .check { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 48px; padding: 0 var(--s2); cursor: pointer; }
 .check small { display: block; color: var(--muted); font-size: 0.8125rem; }
-.check input { appearance: none; flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; border: 3px solid hsl(160 40% 6%); border-radius: 10px; background: hsl(160 30% 24%); cursor: pointer; }
-.check input:checked { background: var(--brass); border-color: hsl(32 70% 26%); }
+.check input { appearance: none; flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; --frame: var(--f-check); --fill: var(--c-check); --r: 4; --foot: 1; cursor: pointer; }
+.check input:checked { --frame: var(--f-check-on); --fill: var(--c-check-on); }
 .check input:checked::after { content: ''; width: 9px; height: 17px; translate: 0 -2px; rotate: 45deg; border: solid var(--on-brass); border-width: 0 4px 4px 0; }
 @media (max-height: 500px) {
   .menu-tiles button { grid-auto-flow: column; justify-content: center; align-items: center; padding-block: var(--s1); }
@@ -744,8 +757,8 @@ dialog, .menu, .result-card {
 }
 /* Wo es eng ist, werden Knöpfe und Punktetafel flacher */
 @media (max-height: 700px), (max-width: 359px) {
-  .table .actions button { min-height: 44px; margin-bottom: 4px; box-shadow: 0 3px 0 var(--under), inset 0 2px 0 hsl(0 0% 100% / 0.28); }
-  .stage .hand { padding: 0 var(--s3) 1px; border-width: 2px; }
+  .table .actions button { min-height: 44px; margin-bottom: 6px; }
+  .stage .hand { padding: 0 var(--s3) 1px; }
 }
 
 /* Ergebnis: große Zahl und die Chips, die nacheinander dazufallen */
@@ -769,7 +782,7 @@ dialog, .menu, .result-card {
 @media (max-height: 600px) and (orientation: portrait) {
   .stage { gap: 0; }
   .stage .dice { min-height: 56px; }
-  .die-slot { gap: 0; padding-block: 0; border-width: 2px; }
+  .die-slot { gap: 0; padding-block: 0; }
   .die-slot .die { margin-block: 2px 1px; }
   .stage h2 .half-chip { width: 26px; height: 26px; font-size: 0.875rem; }
   .history .die { width: 18px; }

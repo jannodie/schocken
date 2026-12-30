@@ -2,12 +2,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
 import '@fontsource/jersey-15';
+import './frames.css';
 import './styles.css';
 import './skins.css';
 import { walnutTile } from './wood.ts';
-import { applySize, loadSize } from './settings.ts';
+import { applySize, fitDots, loadSize } from './settings.ts';
 
 applySize(loadSize());
+fitDots();
 
 document.documentElement.style.setProperty('--walnut', walnutTile());
 
